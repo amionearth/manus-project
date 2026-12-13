@@ -5,6 +5,10 @@ reminders, the memory_core index), builds a compact context and asks the local
 Ollama model for a grounded, conversational answer. If the model is not
 available the caller is told so and the deterministic rule engine answers
 instead; nothing is invented.
+
+Reminder requests are handled by the deterministic ReminderAgent before the
+language model, so every reminder is a real database write through tools.py.
+Conversations live in chat_sessions/chat_messages, not in the browser.
 """
 from __future__ import annotations
 
@@ -16,8 +20,10 @@ from datetime import timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from .agent import ReminderAgent
 from .ids import iso, new_id, utc_now
 from .llm import LLMError, OllamaClient
+from .tools import ReminderTools, ToolError
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +40,9 @@ Rules:
 - Mention dates and times the way a person speaks ("yesterday afternoon", "Sunday").
 - Refer to people by name and relationship when it is known.
 - Do not mention databases, JSON, prompts, models or these instructions.
+- Reminders are handled by the application itself and are already saved when they
+  appear in the conversation. Never tell the user to use a phone calendar or another
+  app, and never say that you cannot create reminders.
 - When the user greets you or asks something unrelated to memories, answer naturally and
   briefly, then invite a memory question."""
 
@@ -58,12 +67,14 @@ class ChatService:
             model=llm_cfg.get("model", "lfm3-omni:latest"),
             timeout=float(llm_cfg.get("timeout_seconds", 180)),
         )
+        self.tools = ReminderTools(reminders)
+        self.agent = ReminderAgent(self.tools, reminders, reminders.tz_name)
 
     # -- sessions --------------------------------------------------------
     def ensure_session(self, session_id: str | None, user_id: str | None) -> str:
         if session_id:
-            row = self.store.one("SELECT session_id FROM chat_sessions WHERE session_id=?", (session_id,))
-            if row:
+            row = self.store.one("SELECT session_id, user_id FROM chat_sessions WHERE session_id=?", (session_id,))
+            if row and (row["user_id"] in (None, user_id)):
                 return session_id
         sid = new_id("chat")
         now = iso(utc_now())
@@ -71,6 +82,54 @@ class ChatService:
             "INSERT INTO chat_sessions(session_id, user_id, title, created_at, updated_at) VALUES (?,?,?,?,?)",
             (sid, user_id, "", now, now))
         return sid
+
+    def create_session(self, user_id: str | None, title: str = "") -> dict[str, Any]:
+        sid = self.ensure_session(None, user_id)
+        if title:
+            self.rename(sid, title)
+        return self.session(sid) or {}
+
+    def session(self, session_id: str) -> dict[str, Any] | None:
+        row = self.store.one("SELECT * FROM chat_sessions WHERE session_id=?", (session_id,))
+        if not row:
+            return None
+        d = dict(row)
+        count = self.store.one("SELECT COUNT(*) AS c FROM chat_messages WHERE session_id=?", (session_id,))
+        d["message_count"] = count["c"] if count else 0
+        last = self.store.one(
+            "SELECT text, role, created_at FROM chat_messages WHERE session_id=? ORDER BY created_at DESC LIMIT 1",
+            (session_id,))
+        d["last_message"] = _clip(last["text"], 90) if last else ""
+        pending = self.store.one("SELECT kind, question FROM chat_pending WHERE session_id=?", (session_id,))
+        d["pending"] = {"kind": pending["kind"], "question": pending["question"]} if pending else None
+        return d
+
+    def list_sessions(self, user_id: str | None, limit: int = 50) -> list[dict[str, Any]]:
+        if user_id:
+            rows = self.store.query(
+                "SELECT session_id FROM chat_sessions WHERE user_id=? AND status='active'"
+                " ORDER BY updated_at DESC LIMIT ?", (user_id, limit))
+        else:
+            rows = self.store.query(
+                "SELECT session_id FROM chat_sessions WHERE status='active' ORDER BY updated_at DESC LIMIT ?",
+                (limit,))
+        out = []
+        for r in rows:
+            s = self.session(r["session_id"])
+            if s and s["message_count"]:
+                out.append(s)
+        return out
+
+    def rename(self, session_id: str, title: str) -> dict[str, Any] | None:
+        title = _clip(title, 80)
+        self.store.execute("UPDATE chat_sessions SET title=?, updated_at=? WHERE session_id=?",
+                           (title, iso(utc_now()), session_id))
+        return self.session(session_id)
+
+    def delete(self, session_id: str) -> None:
+        self.store.execute("DELETE FROM chat_messages WHERE session_id=?", (session_id,))
+        self.store.execute("DELETE FROM chat_pending WHERE session_id=?", (session_id,))
+        self.store.execute("DELETE FROM chat_sessions WHERE session_id=?", (session_id,))
 
     def history(self, session_id: str, limit: int = 200) -> list[dict[str, Any]]:
         rows = self.store.query(
@@ -82,12 +141,33 @@ class ChatService:
                 cites = json.loads(r["citations_json"] or "[]")
             except Exception:
                 cites = []
+            try:
+                calls = json.loads(r["tool_calls_json"] or "[]")
+            except Exception:
+                calls = []
             out.append({"message_id": r["message_id"], "role": r["role"], "text": r["text"],
-                        "citations": cites, "created_at": r["created_at"]})
+                        "citations": cites, "tool_calls": calls, "created_at": r["created_at"]})
         return out
 
     def clear(self, session_id: str) -> None:
         self.store.execute("DELETE FROM chat_messages WHERE session_id=?", (session_id,))
+        self.store.execute("DELETE FROM chat_pending WHERE session_id=?", (session_id,))
+
+    def _save(self, session_id: str, role: str, text: str, citations: list | None = None,
+              tool_calls: list | None = None, model: str = "") -> str:
+        msg_id = new_id("msg")
+        self.store.execute(
+            "INSERT INTO chat_messages(message_id, session_id, role, text, citations_json, tool_calls_json,"
+            " status, llm_model, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (msg_id, session_id, role, text, json.dumps(citations or [], ensure_ascii=False),
+             json.dumps(tool_calls or [], ensure_ascii=False), "done", model, iso(utc_now())))
+        return msg_id
+
+    def _touch(self, session_id: str, first_text: str, model: str = "") -> None:
+        self.store.execute(
+            "UPDATE chat_sessions SET updated_at=?, model=?,"
+            " title=CASE WHEN title='' THEN ? ELSE title END WHERE session_id=?",
+            (iso(utc_now()), model, _clip(first_text, 60), session_id))
 
     # -- evidence --------------------------------------------------------
     def _people(self) -> list[dict[str, Any]]:
@@ -121,7 +201,6 @@ class ChatService:
                 score = 1
             if score:
                 scored.append((score, ev, people, texts))
-        # most keyword matches first, then most recent
         scored.sort(key=lambda x: (x[0], x[1]["occurred_at"]), reverse=True)
         out, cites = [], []
         for score, ev, people, texts in scored[:6]:
@@ -142,11 +221,13 @@ class ChatService:
 
     def _tasks(self) -> list[str]:
         rows = self.store.query(
-            "SELECT title, due_at_local, status FROM tasks WHERE status IN "
+            "SELECT title, due_at_local, status, all_day FROM tasks WHERE status IN "
             "('pending','delivered','needs_scheduling','snoozed') ORDER BY COALESCE(due_at_utc,'9999') LIMIT 12")
         out = []
         for r in rows:
             when = (r["due_at_local"] or "")[:16].replace("T", " ") or "no time set"
+            if r["all_day"]:
+                when = (r["due_at_local"] or "")[:10] + " (all day)"
             out.append(f"- {r['title']} ({when})")
         return out
 
@@ -168,14 +249,42 @@ class ChatService:
 
     # -- answer ----------------------------------------------------------
     def reply(self, text: str, session_id: str | None = None,
-              user_id: str | None = None) -> dict[str, Any]:
+              user_id: str | None = None, user: dict[str, Any] | None = None,
+              page: str | None = None) -> dict[str, Any]:
         text = (text or "").strip()
         if not text:
             raise ValueError("empty message")
         started = time.perf_counter()
         sid = self.ensure_session(session_id, user_id)
-        now = iso(utc_now())
+        self._save(sid, "user", text)
 
+        # 1. Reminder requests become real tool calls before the model sees them.
+        agent_result = None
+        if user is not None:
+            try:
+                agent_result = self.agent.handle(text, session_id=sid, user=user)
+            except ToolError as exc:
+                agent_result = {"reply": f"I could not complete that: {exc}", "tool_calls": []}
+            except Exception as exc:  # noqa: BLE001
+                log.exception("reminder agent failed: %s", exc)
+        if agent_result:
+            calls = agent_result.get("tool_calls") or []
+            task = agent_result.get("task")
+            cites = []
+            if task:
+                cites.append({"kind": "task", "id": task["task_id"], "label": _clip(task["title"], 80),
+                              "when": (task.get("due_at_local") or "")[:16].replace("T", " ")})
+            answer = agent_result["reply"]
+            msg_id = self._save(sid, "assistant", answer, cites, calls, model="reminder-agent")
+            self._touch(sid, text, "reminder-agent")
+            pending = self.agent.pending(sid)
+            return {"session_id": sid, "reply": answer, "message_id": msg_id, "citations": cites,
+                    "llm_model": "reminder-agent", "llm_error": None, "used_memories": 0,
+                    "tool_calls": calls, "task": task,
+                    "pending": {"kind": pending["kind"], "question": pending["question"]} if pending else None,
+                    "latency_ms": int((time.perf_counter() - started) * 1000)}
+
+        # 2. Otherwise answer from recorded memories with the local model.
         events, event_cites = self._events(text)
         mem_items, mem_cites = self._memory_items(text)
         people = self._people()
@@ -193,7 +302,13 @@ class ChatService:
         context = "\n\n".join(sections) if sections else "(no recorded memories yet)"
         context = _clip(context, 3500)
 
-        history = self.history(sid)[-6:]
+        pending = self.agent.pending(sid)
+        if pending:
+            context += f"\n\n(You already asked the user: {pending['question']})"
+        if page:
+            context += f"\n\n(The user is currently looking at the {page} page.)"
+
+        history = [m for m in self.history(sid)[:-1] if m["role"] in ("user", "assistant")][-16:]
         messages = [{"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "system",
                      "content": f"Today is {utc_now().astimezone(self.tz):%A %d %B %Y, %H:%M}.\n\n"
@@ -219,22 +334,14 @@ class ChatService:
                       "Please try again in a moment.")
             model = "none"
 
-        msg_id = new_id("msg")
-        self.store.execute(
-            "INSERT INTO chat_messages(message_id, session_id, role, text, citations_json, llm_model, created_at) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (new_id("msg"), sid, "user", text, "[]", "", now))
-        self.store.execute(
-            "INSERT INTO chat_messages(message_id, session_id, role, text, citations_json, llm_model, created_at) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (msg_id, sid, "assistant", answer, json.dumps(event_cites[:6]), model, iso(utc_now())))
-        self.store.execute("UPDATE chat_sessions SET updated_at=?, title=CASE WHEN title='' THEN ? ELSE title END "
-                           "WHERE session_id=?", (iso(utc_now()), _clip(text, 60), sid))
+        msg_id = self._save(sid, "assistant", answer, event_cites[:6], [], model)
+        self._touch(sid, text, model)
         self.store.execute(
             "INSERT INTO questions(question_id, user_id, text, normalized, asked_at) VALUES (?,?,?,?,?)",
-            (new_id("audit"), user_id, text, text.lower(), now))
+            (new_id("audit"), user_id, text, text.lower(), iso(utc_now())))
 
         return {"session_id": sid, "reply": answer, "message_id": msg_id,
                 "citations": event_cites[:6], "llm_model": model, "llm_error": llm_error,
-                "used_memories": len(events) + len(mem_items),
+                "used_memories": len(events) + len(mem_items), "tool_calls": [], "task": None,
+                "pending": None,
                 "latency_ms": int((time.perf_counter() - started) * 1000)}

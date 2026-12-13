@@ -44,60 +44,162 @@ def extract_commitment(text: str) -> str | None:
     return None
 
 
-def parse_due(text: str, now: datetime | None = None, tz_name: str = "Asia/Kolkata") -> dict[str, Any]:
-    """Deterministic date/time parsing. Returns due info or {'vague': True}.
+NUMBERS = {w: i for i, w in enumerate(
+    ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+     "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+     "nineteen", "twenty"], start=0)}
+MONTHS = {m: i for i, m in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july", "august", "september",
+     "october", "november", "december"], start=1)}
+DATE_WORD_RE = re.compile(
+    r"\b(?:on\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|"
+    r"september|october|november|december)\b", re.I)
+DATE_WORD_RE2 = re.compile(
+    r"\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+"
+    r"(\d{1,2})(?:st|nd|rd|th)?\b", re.I)
+REL_TIME_RE = re.compile(r"\bin\s+(a|an|half\s+an?|\d{1,3}|[a-z]+)\s+(minutes?|mins?|hours?|hrs?|days?)\b", re.I)
 
-    Rules: a time-of-day must be explicit (or a period word); otherwise the task
-    stays unscheduled. Date arithmetic is never done by a language model.
-    """
+
+def _word_number(token: str) -> float | None:
+    token = token.strip().lower()
+    if token in ("a", "an"):
+        return 1
+    if token.startswith("half"):
+        return 0.5
+    if token.isdigit():
+        return float(token)
+    if token in NUMBERS:
+        return float(NUMBERS[token])
+    return None
+
+
+def _extract_date(low: str, base: datetime):
+    """Return (date, matched) for explicit day words, weekdays or written dates."""
+    if "tomorrow" in low:
+        return base.date() + timedelta(days=1), True
+    if "day after tomorrow" in low:
+        return base.date() + timedelta(days=2), True
+    m = DATE_WORD_RE.search(low) or DATE_WORD_RE2.search(low)
+    if m:
+        groups = m.groups()
+        day = int(groups[0]) if groups[0].isdigit() else int(groups[1])
+        month_word = groups[1] if groups[0].isdigit() else groups[0]
+        year = base.year
+        try:
+            candidate = datetime(year, MONTHS[month_word.lower()], day, tzinfo=base.tzinfo).date()
+        except ValueError:
+            return base.date(), False
+        if candidate < base.date():
+            candidate = candidate.replace(year=year + 1)
+        return candidate, True
+    weekday = next((name for name in WEEKDAYS if re.search(rf"\b{name}\b", low)), None)
+    if weekday:
+        target = WEEKDAYS[weekday]
+        delta = (target - base.weekday()) % 7
+        if delta == 0:
+            delta = 7
+        if re.search(rf"\bnext\s+{weekday}\b", low):
+            delta += 7 if delta != 7 else 0
+        return base.date() + timedelta(days=delta), True
+    if "next week" in low:
+        return base.date() + timedelta(days=7), True
+    return base.date(), False
+
+
+def parse_time_only(text: str, now: datetime | None = None, tz_name: str = "Asia/Kolkata") -> dict[str, Any] | None:
+    """Parse just a clock time ("10 AM", "at 8", "half past nine", "noon") for a follow-up answer."""
     tz = ZoneInfo(tz_name)
     base = (now or datetime.now(tz)).astimezone(tz)
-    low = text.lower()
-    has_time = bool(TIME_RE.search(low)) or any(p in low for p in PERIOD_DEFAULTS)
-    if not has_time:
-        return {"vague": True, "reason": "no explicit time of day", "raw": text}
-
-    # Hour and minute: an explicit clock time wins over a period word.
-    hour = minute = None
+    low = text.lower().strip()
+    if re.fullmatch(r"(yes|yeah|ok|okay|sure|all day|any time|whatever)[.! ]*", low):
+        return {"all_day": True, "hour": 9, "minute": 0} if "all day" in low else None
+    if "noon" in low:
+        return {"hour": 12, "minute": 0}
+    if "midnight" in low:
+        return {"hour": 0, "minute": 0}
+    if "all day" in low or "whole day" in low:
+        return {"all_day": True, "hour": 9, "minute": 0}
+    m = re.search(r"\bhalf\s+past\s+(\d{1,2}|[a-z]+)\b", low)
+    if m:
+        hour = _word_number(m.group(1))
+        if hour is not None:
+            return {"hour": int(hour) % 12, "minute": 30}
     m = TIME_RE.search(low)
     if m:
         hour = int(m.group(1)) % 12
         if (m.group(3) or "").lower() == "pm":
             hour += 12
-        minute = int(m.group(2) or 0)
-        if not (0 <= hour <= 23 and 0 <= minute <= 59):
-            return {"vague": True, "reason": "invalid clock time", "raw": text}
-    else:
-        for word, (h, mi) in PERIOD_DEFAULTS.items():
-            if word in low:
-                hour, minute = h, mi
-                break
+        return {"hour": hour, "minute": int(m.group(2) or 0)}
+    m = re.search(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(?:o'?clock|hours?|hrs?)?\s*$", low)
+    if m and not re.search(r"\bin\s+\d+", low):
+        hour = int(m.group(1))
+        if 0 <= hour <= 23:
+            return {"hour": hour, "minute": int(m.group(2) or 0)}
+    for word, (h, mi) in PERIOD_DEFAULTS.items():
+        if re.search(rf"\b{word}\b", low):
+            return {"hour": h, "minute": mi}
+    if re.search(r"\bmorning\b", low):
+        return {"hour": 9, "minute": 0}
+    m = re.search(r"\b(\d{1,2})\s*(?:o'?clock)\b", low)
+    if m:
+        return {"hour": int(m.group(1)) % 24, "minute": 0}
+    return None
 
-    # Day: explicit words first, then weekday names, then today.
-    day = base.date()
+
+def parse_due(text: str, now: datetime | None = None, tz_name: str = "Asia/Kolkata") -> dict[str, Any]:
+    """Deterministic date/time parsing. Returns due info or {'vague': True}.
+
+    A reminder needs an explicit time of day unless the user asked for an
+    all-day reminder; otherwise it stays unscheduled and the assistant asks.
+    Date arithmetic is never done by a language model.
+    """
+    tz = ZoneInfo(tz_name)
+    base = (now or datetime.now(tz)).astimezone(tz)
+    low = text.lower()
+
+    # Relative times: "in 2 hours", "in half an hour", "in 20 minutes".
+    rel = REL_TIME_RE.search(low)
+    if rel:
+        amount = _word_number(rel.group(1))
+        unit = rel.group(2).lower()
+        if amount is not None:
+            delta = timedelta(minutes=amount * 60) if unit.startswith("hour") or unit.startswith("hr") \
+                else timedelta(days=amount) if unit.startswith("day") else timedelta(minutes=amount)
+            parsed = base + delta
+            return {
+                "vague": False,
+                "due_at_local": parsed.isoformat(timespec="seconds"),
+                "due_at_utc": parsed.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds"),
+                "timezone": tz_name,
+                "recurrence": None,
+                "all_day": False,
+                "raw": text,
+            }
+
+    all_day = bool(re.search(r"\ball[\s-]?day\b|\bwhole day\b", low))
+    day, date_matched = _extract_date(low, base)
+    time_part = parse_time_only(text, now=now, tz_name=tz_name)
+    if all_day and time_part is None:
+        time_part = {"hour": 9, "minute": 0}
+
+    if time_part is None:
+        return {"vague": True, "reason": "no explicit time of day", "raw": text,
+                "date": day.isoformat(), "date_matched": date_matched}
+
+    parsed = datetime(day.year, day.month, day.day, time_part["hour"], time_part["minute"], tzinfo=tz)
     explicit_today = bool(re.search(r"\btoday\b", low))
-    weekday = next((name for name in WEEKDAYS if re.search(rf"\b{name}\b", low)), None)
-    if "tomorrow" in low:
-        day = base.date() + timedelta(days=1)
-    elif weekday:
-        target = WEEKDAYS[weekday]
-        delta = (target - base.weekday()) % 7
-        if delta == 0:
-            delta = 7
-        day = base.date() + timedelta(days=delta)
-    elif "next week" in low:
-        day = base.date() + timedelta(days=7)
-
-    parsed = datetime(day.year, day.month, day.day, hour or 0, minute or 0, tzinfo=tz)
-    if parsed <= base and not weekday:
-        if explicit_today:
-            # "today at 5 pm" already passed: do not invent a new day silently
-            return {"vague": True, "reason": "time already passed today", "raw": text}
+    if parsed <= base and not date_matched:
+        if explicit_today and not all_day:
+            return {"vague": True, "reason": "time already passed today", "raw": text,
+                    "date": day.isoformat(), "date_matched": False}
         parsed += timedelta(days=1)  # a bare time already passed -> tomorrow
 
     recurrence = None
-    if re.search(r"\bevery (day|morning|evening)\b", low):
+    if re.search(r"\bevery (day|morning|evening|afternoon|night)\b", low):
         recurrence = "daily"
+    elif re.search(r"\bevery week\b", low) or re.search(
+            r"\bevery (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", low):
+        recurrence = "weekly"
 
     return {
         "vague": False,
@@ -105,8 +207,25 @@ def parse_due(text: str, now: datetime | None = None, tz_name: str = "Asia/Kolka
         "due_at_utc": parsed.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds"),
         "timezone": tz_name,
         "recurrence": recurrence,
+        "all_day": all_day,
         "raw": text,
     }
+
+
+def next_occurrence(due_utc: str, recurrence: str) -> datetime | None:
+    """Next due instant for a recurring reminder (daily/weekly)."""
+    from .ids import parse_iso
+    start = parse_iso(due_utc)
+    if not start:
+        return None
+    step = timedelta(days=1) if recurrence == "daily" else timedelta(weeks=1) if recurrence == "weekly" else None
+    if step is None:
+        return None
+    now = utc_now().astimezone(ZoneInfo("UTC"))
+    nxt = start + step
+    while nxt <= now:
+        nxt += step
+    return nxt
 
 
 class ReminderService:
@@ -128,7 +247,8 @@ class ReminderService:
                     source_text: str = "", source_event_id: str | None = None,
                     source_utterance_id: str | None = None, created_by_user: str | None = None,
                     priority: int = 1, medical: bool | None = None,
-                    responsible_person_id: str | None = None) -> dict[str, Any]:
+                    responsible_person_id: str | None = None, description: str = "",
+                    all_day: bool = False) -> dict[str, Any]:
         medical_flag = MEDICAL.search(source_text or title) is not None if medical is None else medical
         status = "pending" if due and not due.get("vague") else "needs_scheduling"
         if medical_flag and created_by == "auto":
@@ -143,13 +263,15 @@ class ReminderService:
         self.store.execute(
             "INSERT INTO tasks(task_id, title, action, responsible_person_id, due_at_utc, due_at_local,"
             " timezone, recurrence, priority, status, created_by, created_by_user, source_event_id,"
-            " source_utterance_id, source_text, confidence, medical, notes, created_at, updated_at)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " source_utterance_id, source_text, confidence, medical, notes, created_at, updated_at,"
+            " description, all_day)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (task_id, title, action, responsible_person_id,
              (due or {}).get("due_at_utc"), (due or {}).get("due_at_local"), self.tz_name,
              (due or {}).get("recurrence"), priority, status, created_by, created_by_user,
              source_event_id, source_utterance_id, source_text, 0.8 if due and not due.get("vague") else 0.5,
-             1 if medical_flag else 0, notes, now, now),
+             1 if medical_flag else 0, notes, now, now, description,
+             1 if (all_day or (due or {}).get("all_day")) else 0),
         )
         self.store.audit("task.created", user_id=created_by_user, object_type="task", object_id=task_id,
                          detail={"status": status, "created_by": created_by, "medical": medical_flag})
@@ -181,7 +303,7 @@ class ReminderService:
 
     def update(self, task_id: str, *, actor: str | None = None, **fields: Any) -> dict[str, Any]:
         allowed = {"title", "due_at_utc", "due_at_local", "timezone", "recurrence", "priority",
-                   "status", "notes", "responsible_person_id"}
+                   "status", "notes", "responsible_person_id", "description", "all_day"}
         sets, params = [], []
         for key, value in fields.items():
             if key not in allowed:
@@ -215,6 +337,24 @@ class ReminderService:
         self.store.audit("task.snoozed", user_id=actor, object_type="task", object_id=task_id,
                          detail={"minutes": minutes})
         return self.get(task_id) or {}
+
+    def cancel(self, task_id: str, *, actor: str | None = None) -> dict[str, Any]:
+        if not self.get(task_id):
+            raise ReminderError(f"unknown reminder {task_id}")
+        self.store.execute("UPDATE tasks SET status='cancelled', updated_at=? WHERE task_id=?",
+                           (iso(utc_now()), task_id))
+        self.store.audit("task.cancelled", user_id=actor, object_type="task", object_id=task_id)
+        return self.get(task_id) or {}
+
+    def complete(self, task_id: str, *, actor: str | None = None) -> dict[str, Any]:
+        return self.acknowledge(task_id, "acknowledged", actor=actor)
+
+    def reschedule(self, task_id: str, due: dict[str, Any], *, actor: str | None = None) -> dict[str, Any]:
+        if due.get("vague"):
+            raise ReminderError("the new time is not specific enough")
+        return self.update(task_id, actor=actor, due_at_utc=due["due_at_utc"], due_at_local=due["due_at_local"],
+                           timezone=due.get("timezone", self.tz_name), status="pending",
+                           all_day=1 if due.get("all_day") else 0)
 
     def list_tasks(self, *, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
         sql = "SELECT * FROM tasks"
@@ -261,6 +401,7 @@ class ReminderService:
             if status == "delivered":
                 self.store.execute("UPDATE tasks SET status='delivered', updated_at=? WHERE task_id=?",
                                    (iso(utc_now()), task["task_id"]))
+                self._schedule_next(task)
                 if self.on_delivered is not None:
                     try:
                         self.on_delivered(task)
@@ -268,6 +409,30 @@ class ReminderService:
                         pass  # a failed toast must never lose the reminder record
             delivered.append({"task_id": task["task_id"], "channel": channel, "status": status})
         return delivered
+
+    def _schedule_next(self, task: dict[str, Any]) -> None:
+        """A recurring reminder gets a fresh row for its next occurrence."""
+        recurrence = task.get("recurrence")
+        if not recurrence or not task.get("due_at_utc"):
+            return
+        nxt = next_occurrence(task["due_at_utc"], recurrence)
+        if not nxt:
+            return
+        tz = ZoneInfo(task.get("timezone") or self.tz_name)
+        local = nxt.astimezone(tz)
+        self.store.execute(
+            "INSERT INTO tasks(task_id, title, action, responsible_person_id, due_at_utc, due_at_local,"
+            " timezone, recurrence, priority, status, created_by, created_by_user, source_text,"
+            " confidence, medical, notes, created_at, updated_at, description, all_day)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (new_id("task"), task["title"], task.get("action") or "", task.get("responsible_person_id"),
+             nxt.isoformat(timespec="seconds"), local.isoformat(timespec="seconds"),
+             task.get("timezone") or self.tz_name, recurrence, task.get("priority") or 1, "pending",
+             task.get("created_by") or "user", task.get("created_by_user"), task.get("source_text") or "",
+             0.8, task.get("medical") or 0, (task.get("notes") or "") + "\n(next occurrence)",
+             iso(utc_now()), iso(utc_now()), task.get("description") or "", task.get("all_day") or 0))
+        self.store.audit("task.recurred", object_type="task", object_id=task["task_id"],
+                         detail={"next": nxt.isoformat()})
 
     def _log_delivery(self, task: dict[str, Any], status: str, channel: str, detail: str) -> None:
         self.store.execute(

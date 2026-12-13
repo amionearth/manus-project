@@ -56,6 +56,17 @@ class AskBody(BaseModel):
 class ChatBody(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     session_id: str | None = None
+    page: str | None = Field(default=None, max_length=40)
+
+
+class TaskEditBody(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    notes: str | None = None
+    due_local: str | None = None
+
+
+class RenameChatBody(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
 
 
 class RenameBody(BaseModel):
@@ -396,7 +407,12 @@ def create_app(service: ComemService | None = None) -> FastAPI:
     # -- tasks -----------------------------------------------------------
     @app.get("/api/tasks")
     def tasks(status: str | None = None, user: dict[str, Any] = Depends(need("view_timeline"))):
-        return svc.reminders.list_tasks(status=status)
+        rows = svc.reminders.list_tasks(status=status)
+        names = {r["user_id"]: r["display_name"] or r["username"] for r in svc.store.query(
+            "SELECT user_id, username, display_name FROM family_users")}
+        for row in rows:
+            row["created_by_name"] = names.get(row.get("created_by_user")) or row.get("created_by") or ""
+        return rows
 
     @app.post("/api/tasks")
     def create_task(body: TaskBody, user: dict[str, Any] = Depends(need("manage_tasks"))):
@@ -418,6 +434,30 @@ def create_app(service: ComemService | None = None) -> FastAPI:
     @app.post("/api/tasks/{task_id}/ack")
     def ack(task_id: str, body: AckBody, user: dict[str, Any] = Depends(need("manage_tasks"))):
         return svc.reminders.acknowledge(task_id, body.kind, actor=user["user_id"])
+
+    @app.patch("/api/tasks/{task_id}")
+    def edit_task(task_id: str, body: TaskEditBody, user: dict[str, Any] = Depends(need("manage_tasks"))):
+        fields: dict[str, Any] = {}
+        if body.title:
+            fields["title"] = body.title
+        if body.notes is not None:
+            fields["notes"] = body.notes
+        if body.due_local:
+            try:
+                dt = datetime.fromisoformat(body.due_local)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="due_local must be ISO-8601")
+            tz = ZoneInfo(svc.cfg.timezone_name)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=tz)
+            fields.update({"due_at_local": dt.astimezone(tz).isoformat(timespec="seconds"),
+                           "due_at_utc": dt.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds"),
+                           "timezone": svc.cfg.timezone_name, "status": "pending"})
+        return svc.reminders.update(task_id, actor=user["user_id"], **fields)
+
+    @app.post("/api/tasks/{task_id}/cancel")
+    def cancel_task(task_id: str, user: dict[str, Any] = Depends(need("manage_tasks"))):
+        return svc.reminders.cancel(task_id, actor=user["user_id"])
 
     @app.post("/api/tasks/{task_id}/snooze")
     def snooze(task_id: str, body: SnoozeBody, user: dict[str, Any] = Depends(need("manage_tasks"))):
@@ -443,13 +483,42 @@ def create_app(service: ComemService | None = None) -> FastAPI:
     @app.post("/api/chat")
     def chat(body: ChatBody, user: dict[str, Any] = Depends(need("ask_memory"))):
         try:
-            return svc.chat.reply(body.text, session_id=body.session_id, user_id=user["user_id"])
+            return svc.chat.reply(body.text, session_id=body.session_id, user_id=user["user_id"],
+                                  user=user, page=body.page)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
+    @app.get("/api/chat/sessions")
+    def chat_sessions(user: dict[str, Any] = Depends(need("ask_memory"))):
+        return {"sessions": svc.chat.list_sessions(user["user_id"])}
+
+    @app.post("/api/chat/sessions")
+    def chat_new_session(user: dict[str, Any] = Depends(need("ask_memory"))):
+        return svc.chat.create_session(user["user_id"])
+
+    @app.patch("/api/chat/sessions/{session_id}")
+    def chat_rename(session_id: str, body: RenameChatBody, user: dict[str, Any] = Depends(need("ask_memory"))):
+        row = svc.store.one("SELECT user_id FROM chat_sessions WHERE session_id=?", (session_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="conversation not found")
+        if row["user_id"] not in (None, user["user_id"]):
+            raise HTTPException(status_code=403, detail="this conversation belongs to another person")
+        return svc.chat.rename(session_id, body.title)
+
+    @app.delete("/api/chat/sessions/{session_id}")
+    def chat_delete(session_id: str, user: dict[str, Any] = Depends(need("ask_memory"))):
+        row = svc.store.one("SELECT user_id FROM chat_sessions WHERE session_id=?", (session_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="conversation not found")
+        if row["user_id"] not in (None, user["user_id"]):
+            raise HTTPException(status_code=403, detail="this conversation belongs to another person")
+        svc.chat.delete(session_id)
+        return {"ok": True}
+
     @app.get("/api/chat/{session_id}")
     def chat_history(session_id: str, user: dict[str, Any] = Depends(need("ask_memory"))):
-        return {"session_id": session_id, "messages": svc.chat.history(session_id)}
+        return {"session_id": session_id, "messages": svc.chat.history(session_id),
+                "session": svc.chat.session(session_id)}
 
     @app.post("/api/chat/voice")
     async def chat_voice(file: UploadFile = File(...), session_id: str | None = Form(None),
@@ -471,7 +540,7 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         transcript = (stt.get("text") or "").strip()
         if not transcript:
             raise HTTPException(status_code=422, detail="No speech was recognised in that recording.")
-        result = svc.chat.reply(transcript, session_id=session_id, user_id=user["user_id"])
+        result = svc.chat.reply(transcript, session_id=session_id, user_id=user["user_id"], user=user)
         result["transcript"] = transcript
         result["stt_model"] = "faster-whisper"
         return result
@@ -480,6 +549,17 @@ def create_app(service: ComemService | None = None) -> FastAPI:
     def chat_clear(session_id: str, user: dict[str, Any] = Depends(need("ask_memory"))):
         svc.chat.clear(session_id)
         return {"ok": True}
+
+    @app.get("/api/notifications")
+    def notifications(since: str | None = None, user: dict[str, Any] = Depends(need("view_timeline"))):
+        """Reminders delivered recently, for the in-app banner and browser notifications."""
+        cutoff = since or iso(utc_now().replace(microsecond=0))[:10]
+        rows = svc.store.query(
+            "SELECT d.delivery_id, d.task_id, d.delivered_at, d.status, t.title, t.due_at_local, t.all_day"
+            " FROM task_deliveries d JOIN tasks t ON t.task_id=d.task_id"
+            " WHERE d.delivered_at>=? AND d.status='delivered' ORDER BY d.delivered_at DESC LIMIT 20",
+            (cutoff,))
+        return {"notifications": [dict(r) for r in rows]}
 
     @app.get("/api/llm/status")
     def llm_status(user: dict[str, Any] = Depends(need("ask_memory"))):

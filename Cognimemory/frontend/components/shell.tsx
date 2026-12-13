@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api, type User } from "@/lib/api";
 import { useLiveUpdates } from "@/components/live";
+import { AssistantDock } from "@/components/conversation";
 
 const DEMO_USERS = ["lakshmi", "anu", "rahul", "meera"];
 
@@ -112,6 +113,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ) : null}
           {children}
         </main>
+        <AssistantDock />
       </div>
     </div>
   );

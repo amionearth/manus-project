@@ -68,11 +68,18 @@ export type EventItem = {
 export type Task = {
   task_id: string;
   title: string;
+  description?: string;
   due_at_local?: string | null;
   due_at_utc?: string | null;
+  timezone?: string;
+  recurrence?: string | null;
+  all_day?: number;
   status: string;
   source?: string;
   notes?: string;
+  created_by?: string;
+  created_by_name?: string;
+  created_by_user?: string | null;
 };
 
 export type Message = {
@@ -146,11 +153,13 @@ export async function askVoice(blob: Blob): Promise<Answer> {
 export type Citation = { kind: string; id: string; label: string; when?: string };
 export type ChatMessage = {
   message_id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "tool";
   text: string;
   citations: Citation[];
+  tool_calls?: ToolCall[];
   created_at: string;
 };
+export type ToolCall = { name: string; arguments?: Record<string, unknown>; result?: unknown; error?: string };
 export type ChatReply = {
   session_id: string;
   reply: string;
@@ -160,11 +169,50 @@ export type ChatReply = {
   llm_error: string | null;
   used_memories: number;
   latency_ms: number;
+  tool_calls?: ToolCall[];
+  task?: Task | null;
+  pending?: { kind: string; question: string } | null;
   transcript?: string;
   stt_model?: string;
 };
-export function chatSend(text: string, sessionId?: string | null): Promise<ChatReply> {
-  return api<ChatReply>("/api/chat", { method: "POST", body: JSON.stringify({ text, session_id: sessionId ?? null }) });
+export type ChatSession = {
+  session_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+  last_message?: string;
+  pending?: { kind: string; question: string } | null;
+};
+export function chatSend(text: string, sessionId?: string | null, page?: string | null): Promise<ChatReply> {
+  return api<ChatReply>("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ text, session_id: sessionId ?? null, page: page ?? null }),
+  });
+}
+export function chatSessions(): Promise<{ sessions: ChatSession[] }> {
+  return api("/api/chat/sessions");
+}
+export function chatNewSession(): Promise<ChatSession> {
+  return api("/api/chat/sessions", { method: "POST" });
+}
+export function chatRename(sessionId: string, title: string): Promise<ChatSession> {
+  return api(`/api/chat/sessions/${sessionId}`, { method: "PATCH", body: JSON.stringify({ title }) });
+}
+export function chatDelete(sessionId: string): Promise<{ ok: boolean }> {
+  return api(`/api/chat/sessions/${sessionId}`, { method: "DELETE" });
+}
+export type NotificationItem = {
+  delivery_id: string;
+  task_id: string;
+  title: string;
+  due_at_local?: string;
+  all_day?: number;
+  delivered_at: string;
+  status: string;
+};
+export function notifications(): Promise<{ notifications: NotificationItem[] }> {
+  return api("/api/notifications");
 }
 export function chatVoice(blob: Blob, sessionId?: string | null): Promise<ChatReply> {
   const form = new FormData();
@@ -172,7 +220,9 @@ export function chatVoice(blob: Blob, sessionId?: string | null): Promise<ChatRe
   if (sessionId) form.append("session_id", sessionId);
   return api<ChatReply>("/api/chat/voice", { method: "POST", body: form });
 }
-export function chatHistory(sessionId: string): Promise<{ session_id: string; messages: ChatMessage[] }> {
+export function chatHistory(
+  sessionId: string,
+): Promise<{ session_id: string; messages: ChatMessage[]; session?: ChatSession | null }> {
   return api(`/api/chat/${sessionId}`);
 }
 export function chatClear(sessionId: string): Promise<{ ok: boolean }> {

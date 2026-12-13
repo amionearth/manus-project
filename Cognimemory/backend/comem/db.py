@@ -308,6 +308,48 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_messages(session_id, created_at);
 """
+SCHEMA_V4 = r"""
+-- conversations gain a summary/model and tool-aware messages
+ALTER TABLE chat_sessions ADD COLUMN summary TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_sessions ADD COLUMN model TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_sessions ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
+
+-- chat_messages: allow tool rows and keep tool calls/results
+CREATE TABLE IF NOT EXISTS chat_messages_v4 (
+    message_id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES chat_sessions(session_id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK(role IN ('user','assistant','tool')),
+    text TEXT NOT NULL,
+    citations_json TEXT NOT NULL DEFAULT '[]',
+    tool_calls_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'done',
+    llm_model TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+INSERT INTO chat_messages_v4(message_id, session_id, role, text, citations_json, tool_calls_json, status,
+                             llm_model, created_at)
+SELECT message_id, session_id, role, text, citations_json, '[]', 'done', llm_model, created_at
+FROM chat_messages;
+DROP TABLE chat_messages;
+ALTER TABLE chat_messages_v4 RENAME TO chat_messages;
+CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_messages(session_id, created_at);
+
+-- an unfinished action the assistant is waiting to complete (missing time etc.)
+CREATE TABLE IF NOT EXISTS chat_pending (
+    session_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    question TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- reminders: description and all-day support
+ALTER TABLE tasks ADD COLUMN description TEXT NOT NULL DEFAULT '';
+ALTER TABLE tasks ADD COLUMN all_day INTEGER NOT NULL DEFAULT 0;
+"""
+
+
 
 
 class Store:
@@ -342,6 +384,11 @@ class Store:
                 self.conn.executescript(SCHEMA_V3)
                 self.conn.execute(
                     "INSERT INTO schema_migrations(version, applied_at) VALUES (3, ?)", (iso(utc_now()),)
+                )
+            if (row["v"] or 0) < 4:
+                self.conn.executescript(SCHEMA_V4)
+                self.conn.execute(
+                    "INSERT INTO schema_migrations(version, applied_at) VALUES (4, ?)", (iso(utc_now()),)
                 )
 
     def close(self) -> None:
