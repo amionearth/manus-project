@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, RefreshCw, Smartphone, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, type User } from "@/lib/api";
 import { Badge, Card } from "@/components/ui";
 
 type Session = {
@@ -37,10 +37,18 @@ export function DevicesPanel() {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api<User>("/api/auth/me"),
+    retry: false,
+  });
+  const canPair = me.data?.permissions?.includes("pair_devices") ?? false;
+
   const devices = useQuery({
     queryKey: ["devices"],
     queryFn: () => api<Device[]>("/api/devices"),
     refetchInterval: 10_000,
+    enabled: canPair,
   });
 
   const [mode, setMode] = useState<"lan" | "remote">("lan");
@@ -82,6 +90,22 @@ export function DevicesPanel() {
   }, [status.data?.status, finish]);
 
   const state = session ? status.data?.status ?? "waiting" : null;
+
+  if (!me.isLoading && !canPair) {
+    return (
+      <Card className="lg:col-span-2">
+        <h2 className="flex items-center gap-2"><Smartphone size={20} className="text-teal" /> Phones &amp; tablets</h2>
+        <p className="mt-3 rounded-xl bg-paper p-4 text-[15px]">
+          A phone can only be paired by a family member or a caregiver, so this part is hidden
+          on your account.
+        </p>
+        <p className="muted mt-2 text-[15px]">
+          Ask a family member to sign in and press <b>Add device</b> here, or sign in with the
+          family account yourself.
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <Card className="lg:col-span-2">
