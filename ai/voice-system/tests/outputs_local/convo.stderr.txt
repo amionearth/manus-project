@@ -1,0 +1,23 @@
+22:27:14 INFO    voice_labeler: voice_labeler 0.1 ready (db=C:\Users\LENOVO\Desktop\project\manus\voice-system\tests\outputs_local\voice_labeler.db)
+22:27:14 INFO    voice_labeler: process: convo.wav
+22:27:16 INFO    voice_labeler: stage load: 2.24s (duration 40.30s, sha e94a529a1020...)
+22:27:17 INFO    voice_labeler: stage vad: 0.46s (speech 29.86s)
+22:27:31 INFO    voice_labeler.models: loading diarization pipeline pyannote/speaker-diarization-community-1
+22:27:35 INFO    voice_labeler.models: diarization pipeline ready in 18.5s
+C:\Users\LENOVO\Desktop\project\manus\voice-system\.venv\Lib\site-packages\pyannote\audio\models\blocks\pooling.py:102: UserWarning: std(): degrees of freedom is <= 0. Correction should be strictly less than the reduction factor (input numel divided by output numel). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\native\ReduceOps.cpp:1927.)
+  std = sequences.std(dim=-1, correction=1)
+22:28:26 INFO    voice_labeler: stage diarization: 69.14s (12 turns, 2 speakers: SPEAKER_00, SPEAKER_01)
+22:28:26 INFO    voice_labeler.models: loading faster-whisper model small
+22:28:28 INFO    voice_labeler.models: whisper small ready in 2.1s
+22:28:44 INFO    voice_labeler.stt: stt: 97 words, language=en
+22:28:44 INFO    voice_labeler: stage stt: 18.25s (97 words)
+22:28:44 INFO    voice_labeler.models: loading speaker-embedding model pyannote/wespeaker-voxceleb-resnet34-LM
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+22:28:45 INFO    voice_labeler.models: embedding model pyannote/wespeaker-voxceleb-resnet34-LM ready in 0.7s
+22:28:45 INFO    voice_labeler: speaker SPEAKER_00 -> ami [identified] score=0.937 speech=12.8s
+22:28:46 INFO    voice_labeler: speaker SPEAKER_01 -> nik (friend of ami) [identified] score=0.875 speech=14.6s
+22:28:46 INFO    voice_labeler: stage matching: 2.22s
+22:28:46 INFO    voice_labeler: process: done in 92.32s (RTF 2.29), 2 speakers, 14 utterances
+22:28:46 INFO    voice_labeler: process: transcript saved to tests\outputs_local\convo.json
+
+transcript written to: tests\outputs_local\convo.json

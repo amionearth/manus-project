@@ -1,0 +1,220 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\AppData\\Local\\Temp\\pytest-of-LENOVO\\pytest-24\\test_full_demo_scenario0\\data\\media\\2026\\12\\12\\src_18f098996f8a49e0db7002a4.wav",
+    "captured_at": "2026-12-13T01:03:56+05:30",
+    "duration_s": 28.76,
+    "sha256": "e7b275cfdefdd6335cd49391b4ebaa00e14b20cab277601f60e1f75a7bba08a6"
+  },
+  "speakers": [
+    {
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "name": "ami",
+      "relation": "self",
+      "display_label": "ami",
+      "status": "identified",
+      "match_score": 0.5761,
+      "best_guess": null,
+      "total_speech_s": 14.496
+    },
+    {
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "name": "nik",
+      "relation": "friend of ami",
+      "display_label": "nik (friend of ami)",
+      "status": "identified",
+      "match_score": 0.5965,
+      "best_guess": null,
+      "total_speech_s": 7.898
+    }
+  ],
+  "utterances": [
+    {
+      "id": 1,
+      "start": 0.0,
+      "end": 0.48,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Nick?",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 2,
+      "start": 1.14,
+      "end": 2.16,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Is that you at the door?",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 3,
+      "start": 2.68,
+      "end": 4.46,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "I wasn't expecting you until Tuesday.",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 4,
+      "start": 5.3,
+      "end": 5.9,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "It's me.",
+      "label_confidence": 0.5965,
+      "overlap": false
+    },
+    {
+      "id": 5,
+      "start": 6.4,
+      "end": 9.1,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "I brought the shopping and some of those biscuits you like.",
+      "label_confidence": 0.5965,
+      "overlap": false
+    },
+    {
+      "id": 6,
+      "start": 9.6,
+      "end": 10.28,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Oh, lovely.",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 7,
+      "start": 10.88,
+      "end": 11.74,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Come in, come in.",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 8,
+      "start": 12.04,
+      "end": 12.94,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "The kettle is already on.",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 9,
+      "start": 13.6,
+      "end": 14.34,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "How was your week been?",
+      "label_confidence": 0.5965,
+      "overlap": false
+    },
+    {
+      "id": 10,
+      "start": 15.18,
+      "end": 16.3,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Did your son call on Sunday?",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 11,
+      "start": 17.02,
+      "end": 17.46,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "He did.",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 12,
+      "start": 17.98,
+      "end": 20.48,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "We talked about the garden and about the new fence.",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 13,
+      "start": 20.98,
+      "end": 22.9,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "I wrote it in my notebook so I don't forget.",
+      "label_confidence": 0.5761,
+      "overlap": false
+    },
+    {
+      "id": 14,
+      "start": 23.5,
+      "end": 23.94,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Good.",
+      "label_confidence": 0.5965,
+      "overlap": false
+    },
+    {
+      "id": 15,
+      "start": 24.52,
+      "end": 25.9,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "That's exactly what the notebook is for.",
+      "label_confidence": 0.5965,
+      "overlap": false
+    },
+    {
+      "id": 16,
+      "start": 26.7,
+      "end": 28.3,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Now, where should I put these bags?",
+      "label_confidence": 0.5965,
+      "overlap": false
+    }
+  ],
+  "timings": {
+    "vad_s": 0.16,
+    "diarization_s": 53.991,
+    "stt_s": 15.72,
+    "matching_s": 2.419,
+    "realtime_factor": 2.592
+  },
+  "errors": []
+}

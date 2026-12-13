@@ -1,0 +1,53 @@
+diarization:
+  model: pyannote/speaker-diarization-community-1
+  use_exclusive: true
+  device: cpu
+  min_speakers: null
+  max_speakers: null
+  clustering_threshold: null
+  min_duration_off: null
+  split_single_speaker: true
+  split_similarity_threshold: 0.3
+  split_min_turn_s: 0.8
+  split_min_cluster_speech_s: 2.0
+  max_speakers_auto: 4
+embedding:
+  model: pyannote/wespeaker-voxceleb-resnet34-LM
+  fallback_model: pyannote/embedding
+  device: cpu
+  min_segment_s: 0.25
+stt:
+  model: small
+  device: cpu
+  compute_type: int8
+  beam_size: 5
+  language: null
+  word_timestamps: true
+  vad_filter: false
+  condition_on_previous_text: false
+  download_root: null
+vad:
+  threshold: 0.5
+  min_speech_duration_ms: 250
+  min_silence_duration_ms: 500
+  max_speech_duration_s: 20
+  speech_pad_ms: 100
+matching:
+  identified_threshold: 0.42
+  uncertain_threshold: 0.3
+  min_speech_s: 3.0
+  unknown_reuse_threshold: 0.45
+adaptive_voiceprint:
+  enabled: false
+  min_score: 0.9
+  max_prints_per_person: 5
+utterances:
+  max_gap_s: 0.6
+  break_on_sentence_end: true
+  overlap_min_s: 0.3
+storage:
+  db_path: demo.db
+  output_dir: tests/outputs_local
+logging:
+  level: INFO
+  file: demo.log

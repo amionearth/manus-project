@@ -1,0 +1,63 @@
+﻿# Cognimemory configuration.
+# Paths are relative to this file unless absolute. %LOCALAPPDATA% is expanded,
+# so user data lives OUTSIDE the source repository and survives every update.
+# Override the data folder with the COMEM_DATA_DIR environment variable.
+app:
+  name: Cognimemory
+  timezone: Asia/Kolkata
+  data_dir: "%LOCALAPPDATA%\\Cognimemory\\data"
+  language: en
+  spoken_answers: true
+
+database:
+  path: "%LOCALAPPDATA%\\Cognimemory\\data\\comem.db"
+
+media:
+  root: "%LOCALAPPDATA%\\Cognimemory\\data\\media"
+  max_upload_mb: 200
+
+server:
+  host: 127.0.0.1
+  port: 8770
+  session_hours: 12
+
+modules:
+  memory_core:
+    path: ai/memory_core/memory_core
+    config: ai/memory_core/memory_core/config.yaml
+    database: "%LOCALAPPDATA%\\Cognimemory\\data\\memory_core.sqlite3"
+    enabled: true
+  voice_labeler:
+    path: ai/voice-system
+    config: ai/voice-system/config.yaml
+    enabled: true
+  face_identifier:
+    path: ai/face_identifier
+    config: ai/face_identifier/config.yaml
+    enabled: true
+
+scheduler:
+  workers: 2
+  poll_seconds: 1.0
+  lease_seconds: 120
+  max_attempts: 3
+  idle_only_priorities: [6, 7]
+
+reminders:
+  tick_seconds: 5
+  default_timezone: Asia/Kolkata
+  missed_grace_minutes: 720
+  notify_channel: auto
+
+privacy:
+  encrypt_at_rest: false
+  retention_days: 0
+  log_transcript_content: false
+
+capture:
+  event_window_minutes: 10
+
+llm:
+  base_url: http://127.0.0.1:11434
+  model: lfm3-omni:latest
+  timeout_seconds: 180

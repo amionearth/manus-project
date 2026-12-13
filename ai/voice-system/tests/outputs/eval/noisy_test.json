@@ -1,0 +1,176 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\voice-system\\tests\\audio\\noisy_test.wav",
+    "captured_at": null,
+    "duration_s": 22.76,
+    "sha256": "13addb932f0c1e17a414b46e16e9a78a3507e3e0a8d4b137d05a65eb78d5d8e8"
+  },
+  "speakers": [
+    {
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "name": "ami",
+      "relation": "self",
+      "display_label": "ami",
+      "status": "identified",
+      "match_score": 0.5614,
+      "best_guess": null,
+      "total_speech_s": 7.138
+    },
+    {
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "name": "nik",
+      "relation": "friend of ami",
+      "display_label": "nik (friend of ami)",
+      "status": "identified",
+      "match_score": 0.6652,
+      "best_guess": null,
+      "total_speech_s": 5.265
+    }
+  ],
+  "utterances": [
+    {
+      "id": 1,
+      "start": 0.58,
+      "end": 2.68,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Nick, is that you at the door?",
+      "label_confidence": 0.5614,
+      "overlap": false
+    },
+    {
+      "id": 2,
+      "start": 3.98,
+      "end": 4.62,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "It's me.",
+      "label_confidence": 0.6652,
+      "overlap": false
+    },
+    {
+      "id": 3,
+      "start": 5.14,
+      "end": 6.22,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "I brought the biscuits you like.",
+      "label_confidence": 0.6652,
+      "overlap": false
+    },
+    {
+      "id": 4,
+      "start": 7.42,
+      "end": 8.38,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Oh, lovely.",
+      "label_confidence": 0.5614,
+      "overlap": false
+    },
+    {
+      "id": 5,
+      "start": 8.96,
+      "end": 9.4,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Come in.",
+      "label_confidence": 0.5614,
+      "overlap": false
+    },
+    {
+      "id": 6,
+      "start": 9.8,
+      "end": 10.52,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "The kettle is on.",
+      "label_confidence": 0.5614,
+      "overlap": false
+    },
+    {
+      "id": 7,
+      "start": 11.82,
+      "end": 13.02,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Did your son call",
+      "label_confidence": 0.6652,
+      "overlap": false
+    },
+    {
+      "id": 8,
+      "start": 13.02,
+      "end": 13.44,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "on Sunday?",
+      "label_confidence": 0.5614,
+      "overlap": false
+    },
+    {
+      "id": 9,
+      "start": 14.64,
+      "end": 15.34,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "He did.",
+      "label_confidence": 0.5614,
+      "overlap": false
+    },
+    {
+      "id": 10,
+      "start": 15.88,
+      "end": 16.98,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "We talked about the garden.",
+      "label_confidence": 0.5614,
+      "overlap": false
+    },
+    {
+      "id": 11,
+      "start": 18.26,
+      "end": 18.74,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Good.",
+      "label_confidence": 0.6652,
+      "overlap": false
+    },
+    {
+      "id": 12,
+      "start": 19.44,
+      "end": 21.3,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Now, where should I put these bags?",
+      "label_confidence": 0.6652,
+      "overlap": false
+    }
+  ],
+  "timings": {
+    "vad_s": 0.062,
+    "diarization_s": 27.183,
+    "stt_s": 15.056,
+    "matching_s": 1.624,
+    "realtime_factor": 1.93
+  },
+  "errors": []
+}

@@ -1,0 +1,44 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\voice-system\\tests\\audio\\short_test.wav",
+    "captured_at": null,
+    "duration_s": 6.76,
+    "sha256": "ea9f1f7745990dac692cce913a0b0e89e238c98fd9c6d4c8838dd42092a77ad4"
+  },
+  "speakers": [
+    {
+      "speaker_key": "SPEAKER_00",
+      "person_id": null,
+      "name": "",
+      "relation": "",
+      "display_label": "unknown",
+      "status": "uncertain",
+      "match_score": 0.415,
+      "best_guess": "ami",
+      "total_speech_s": 2.329
+    }
+  ],
+  "utterances": [
+    {
+      "id": 1,
+      "start": 0.0,
+      "end": 5.32,
+      "speaker_key": "SPEAKER_00",
+      "person_id": null,
+      "display_label": "unknown",
+      "text": "yes okay yes",
+      "label_confidence": 0.415,
+      "overlap": false
+    }
+  ],
+  "timings": {
+    "vad_s": 0.017,
+    "diarization_s": 1.726,
+    "stt_s": 6.801,
+    "matching_s": 0.223,
+    "realtime_factor": 1.298
+  },
+  "errors": []
+}

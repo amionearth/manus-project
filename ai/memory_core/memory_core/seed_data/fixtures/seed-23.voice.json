@@ -1,0 +1,25 @@
+{
+  "source_id": "seed-23",
+  "audio_path": "seed://audio/23.wav",
+  "captured_at": "2026-12-07T10:00:00+00:00",
+  "utterances": [
+    {
+      "person_id": "ami",
+      "display_label": "Ami",
+      "text": "We met at the community garden.",
+      "start": 0.0,
+      "end": 2.4,
+      "label_confidence": 0.99,
+      "status": "identified"
+    },
+    {
+      "person_id": "nik",
+      "display_label": "Nik",
+      "text": "The car is running well.",
+      "start": 2.55,
+      "end": 4.55,
+      "label_confidence": 0.99,
+      "status": "identified"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "source_id": "seed-06",
+  "image_path": "seed://photos/06.jpg",
+  "captured_at": "2026-11-02T08:00:00+00:00",
+  "caption": "Camera observation: Ami is taking a tablet with water at breakfast.",
+  "objects": [
+    "tablet",
+    "water"
+  ],
+  "ocr_text": ""
+}

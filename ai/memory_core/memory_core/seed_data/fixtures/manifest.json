@@ -1,0 +1,365 @@
+[
+  {
+    "source_id": "seed-01",
+    "kind": "text",
+    "category": "car",
+    "tags": [
+      "Nik",
+      "car",
+      "wash",
+      "request"
+    ],
+    "file": "seed-01.text.json"
+  },
+  {
+    "source_id": "seed-02",
+    "kind": "voice",
+    "category": "car",
+    "tags": [
+      "car",
+      "wash",
+      "freshener"
+    ],
+    "file": "seed-02.voice.json"
+  },
+  {
+    "source_id": "seed-03",
+    "kind": "voice",
+    "category": "car",
+    "tags": [
+      "meet",
+      "car",
+      "freshener"
+    ],
+    "file": "seed-03.voice.json"
+  },
+  {
+    "source_id": "seed-04",
+    "kind": "text",
+    "category": "doctor",
+    "tags": [
+      "doctor",
+      "visit"
+    ],
+    "file": "seed-04.text.json"
+  },
+  {
+    "source_id": "seed-05",
+    "kind": "text",
+    "category": "keys",
+    "tags": [
+      "keys",
+      "kitchen"
+    ],
+    "file": "seed-05.text.json"
+  },
+  {
+    "source_id": "seed-06",
+    "kind": "photo",
+    "category": "medicine",
+    "tags": [
+      "tablet",
+      "water"
+    ],
+    "file": "seed-06.photo.json"
+  },
+  {
+    "source_id": "seed-07",
+    "kind": "text",
+    "category": "keys",
+    "tags": [
+      "keys",
+      "drawer"
+    ],
+    "file": "seed-07.text.json"
+  },
+  {
+    "source_id": "seed-08",
+    "kind": "text",
+    "category": "medicine",
+    "tags": [
+      "medicine",
+      "missed"
+    ],
+    "file": "seed-08.text.json"
+  },
+  {
+    "source_id": "seed-09",
+    "kind": "voice",
+    "category": "repeated_question",
+    "tags": [
+      "keys",
+      "repeat",
+      "ask"
+    ],
+    "file": "seed-09.voice.json"
+  },
+  {
+    "source_id": "seed-10",
+    "kind": "text",
+    "category": "family",
+    "tags": [
+      "visit",
+      "soup"
+    ],
+    "file": "seed-10.text.json"
+  },
+  {
+    "source_id": "seed-11",
+    "kind": "voice",
+    "category": "similar_names",
+    "tags": [
+      "book",
+      "Nikhil"
+    ],
+    "file": "seed-11.voice.json"
+  },
+  {
+    "source_id": "seed-12",
+    "kind": "voice",
+    "category": "unknown_identity",
+    "tags": [
+      "umbrella"
+    ],
+    "file": "seed-12.voice.json"
+  },
+  {
+    "source_id": "seed-13",
+    "kind": "text",
+    "category": "keys",
+    "tags": [
+      "keys",
+      "coat"
+    ],
+    "file": "seed-13.text.json"
+  },
+  {
+    "source_id": "seed-14",
+    "kind": "text",
+    "category": "people",
+    "tags": [
+      "Nik",
+      "garden"
+    ],
+    "file": "seed-14.text.json"
+  },
+  {
+    "source_id": "seed-15",
+    "kind": "text",
+    "category": "similar_names",
+    "tags": [
+      "Nikhil",
+      "library"
+    ],
+    "file": "seed-15.text.json"
+  },
+  {
+    "source_id": "seed-16",
+    "kind": "photo",
+    "category": "medicine",
+    "tags": [
+      "tablet",
+      "water"
+    ],
+    "file": "seed-16.photo.json"
+  },
+  {
+    "source_id": "seed-17",
+    "kind": "text",
+    "category": "family",
+    "tags": [
+      "Mira",
+      "lunch"
+    ],
+    "file": "seed-17.text.json"
+  },
+  {
+    "source_id": "seed-18",
+    "kind": "text",
+    "category": "home",
+    "tags": [
+      "scarf",
+      "bedroom"
+    ],
+    "file": "seed-18.text.json"
+  },
+  {
+    "source_id": "seed-19",
+    "kind": "text",
+    "category": "no_answer",
+    "tags": [
+      "Ravi",
+      "call"
+    ],
+    "file": "seed-19.text.json"
+  },
+  {
+    "source_id": "seed-20",
+    "kind": "text",
+    "category": "family",
+    "tags": [
+      "Mira",
+      "park"
+    ],
+    "file": "seed-20.text.json"
+  },
+  {
+    "source_id": "seed-21",
+    "kind": "voice",
+    "category": "commitment",
+    "tags": [
+      "car",
+      "paperwork"
+    ],
+    "file": "seed-21.voice.json"
+  },
+  {
+    "source_id": "seed-22",
+    "kind": "text",
+    "category": "doctor",
+    "tags": [
+      "appointment",
+      "telephone"
+    ],
+    "file": "seed-22.text.json"
+  },
+  {
+    "source_id": "seed-23",
+    "kind": "voice",
+    "category": "people",
+    "tags": [
+      "Nik",
+      "car",
+      "meet"
+    ],
+    "file": "seed-23.voice.json"
+  },
+  {
+    "source_id": "seed-24",
+    "kind": "text",
+    "category": "home",
+    "tags": [
+      "plants",
+      "door"
+    ],
+    "file": "seed-24.text.json"
+  },
+  {
+    "source_id": "seed-25",
+    "kind": "text",
+    "category": "medicine",
+    "tags": [
+      "tablet",
+      "uncertain"
+    ],
+    "file": "seed-25.text.json"
+  },
+  {
+    "source_id": "seed-26",
+    "kind": "text",
+    "category": "keys",
+    "tags": [
+      "keys",
+      "coat"
+    ],
+    "file": "seed-26.text.json"
+  },
+  {
+    "source_id": "seed-27",
+    "kind": "text",
+    "category": "home",
+    "tags": [],
+    "file": "seed-27.text.json"
+  },
+  {
+    "source_id": "seed-28",
+    "kind": "text",
+    "category": "music",
+    "tags": [],
+    "file": "seed-28.text.json"
+  },
+  {
+    "source_id": "seed-29",
+    "kind": "text",
+    "category": "family",
+    "tags": [],
+    "file": "seed-29.text.json"
+  },
+  {
+    "source_id": "seed-30",
+    "kind": "text",
+    "category": "home",
+    "tags": [],
+    "file": "seed-30.text.json"
+  },
+  {
+    "source_id": "seed-31",
+    "kind": "text",
+    "category": "shopping",
+    "tags": [],
+    "file": "seed-31.text.json"
+  },
+  {
+    "source_id": "seed-32",
+    "kind": "text",
+    "category": "family",
+    "tags": [],
+    "file": "seed-32.text.json"
+  },
+  {
+    "source_id": "seed-33",
+    "kind": "text",
+    "category": "home",
+    "tags": [],
+    "file": "seed-33.text.json"
+  },
+  {
+    "source_id": "seed-34",
+    "kind": "text",
+    "category": "people",
+    "tags": [],
+    "file": "seed-34.text.json"
+  },
+  {
+    "source_id": "seed-35",
+    "kind": "text",
+    "category": "music",
+    "tags": [],
+    "file": "seed-35.text.json"
+  },
+  {
+    "source_id": "seed-36",
+    "kind": "text",
+    "category": "family",
+    "tags": [],
+    "file": "seed-36.text.json"
+  },
+  {
+    "source_id": "seed-37",
+    "kind": "text",
+    "category": "home",
+    "tags": [],
+    "file": "seed-37.text.json"
+  },
+  {
+    "source_id": "seed-38",
+    "kind": "text",
+    "category": "shopping",
+    "tags": [],
+    "file": "seed-38.text.json"
+  },
+  {
+    "source_id": "seed-39",
+    "kind": "text",
+    "category": "doctor",
+    "tags": [],
+    "file": "seed-39.text.json"
+  },
+  {
+    "source_id": "seed-40",
+    "kind": "text",
+    "category": "car",
+    "tags": [],
+    "file": "seed-40.text.json"
+  }
+]

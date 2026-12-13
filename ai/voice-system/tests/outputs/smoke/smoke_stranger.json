@@ -1,0 +1,143 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\voice-system\\tests\\audio\\stranger_test.wav",
+    "captured_at": null,
+    "duration_s": 19.8,
+    "sha256": "aeccd7b36de682a4749c4b983637d9929b9572b9ffd3e6410ce1a6ca2007de33"
+  },
+  "speakers": [
+    {
+      "speaker_key": "SPEAKER_02",
+      "person_id": null,
+      "name": "",
+      "relation": "",
+      "display_label": "unknown",
+      "status": "uncertain",
+      "match_score": 0.6214,
+      "best_guess": "ami",
+      "total_speech_s": 2.16
+    },
+    {
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_unknown_voice_2",
+      "name": "unknown_voice_2",
+      "relation": "",
+      "display_label": "unknown_voice_2",
+      "status": "unknown",
+      "match_score": 0.084,
+      "best_guess": null,
+      "total_speech_s": 9.72
+    },
+    {
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_nik",
+      "name": "nik",
+      "relation": "friend of ami",
+      "display_label": "nik (friend of ami)",
+      "status": "identified",
+      "match_score": 0.5097,
+      "best_guess": null,
+      "total_speech_s": 3.544
+    }
+  ],
+  "utterances": [
+    {
+      "id": 1,
+      "start": 0.66,
+      "end": 2.68,
+      "speaker_key": "SPEAKER_02",
+      "person_id": null,
+      "display_label": "unknown",
+      "text": "Nick, is that you at the door?",
+      "label_confidence": 0.6214,
+      "overlap": false
+    },
+    {
+      "id": 2,
+      "start": 4.04,
+      "end": 5.86,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_unknown_voice_2",
+      "display_label": "unknown_voice_2",
+      "text": "Excuse me, sorry to bother you.",
+      "label_confidence": 0.084,
+      "overlap": false
+    },
+    {
+      "id": 3,
+      "start": 6.26,
+      "end": 9.8,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_unknown_voice_2",
+      "display_label": "unknown_voice_2",
+      "text": "I'm looking for number 14, but I think I took the wrong street.",
+      "label_confidence": 0.084,
+      "overlap": false
+    },
+    {
+      "id": 4,
+      "start": 10.42,
+      "end": 12.34,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_unknown_voice_2",
+      "display_label": "unknown_voice_2",
+      "text": "My phone is dead, so I can't check the map.",
+      "label_confidence": 0.084,
+      "overlap": false
+    },
+    {
+      "id": 5,
+      "start": 12.98,
+      "end": 14.06,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_unknown_voice_2",
+      "display_label": "unknown_voice_2",
+      "text": "Do you know if the post office",
+      "label_confidence": 0.084,
+      "overlap": false
+    },
+    {
+      "id": 6,
+      "start": 14.06,
+      "end": 15.2,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "is still open this way?",
+      "label_confidence": 0.5097,
+      "overlap": false
+    },
+    {
+      "id": 7,
+      "start": 16.5,
+      "end": 17.06,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "It's me.",
+      "label_confidence": 0.5097,
+      "overlap": false
+    },
+    {
+      "id": 8,
+      "start": 17.62,
+      "end": 18.66,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "I brought the biscuits you like.",
+      "label_confidence": 0.5097,
+      "overlap": false
+    }
+  ],
+  "timings": {
+    "vad_s": 0.626,
+    "diarization_s": 61.459,
+    "stt_s": 13.374,
+    "matching_s": 0.893,
+    "realtime_factor": 3.858
+  },
+  "errors": []
+}

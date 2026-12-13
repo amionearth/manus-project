@@ -1,0 +1,25 @@
+{
+  "source_id": "seed-03",
+  "audio_path": "seed://audio/03.wav",
+  "captured_at": "2026-12-08T10:00:00+00:00",
+  "utterances": [
+    {
+      "person_id": "ami",
+      "display_label": "Ami",
+      "text": "I met Nik at the cafe.",
+      "start": 0.0,
+      "end": 2.4,
+      "label_confidence": 0.99,
+      "status": "identified"
+    },
+    {
+      "person_id": "nik",
+      "display_label": "Nik",
+      "text": "The car is washed, and I added a pine freshener.",
+      "start": 2.55,
+      "end": 6.55,
+      "label_confidence": 0.99,
+      "status": "identified"
+    }
+  ]
+}

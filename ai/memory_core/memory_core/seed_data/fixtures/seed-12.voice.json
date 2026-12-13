@@ -1,0 +1,16 @@
+{
+  "source_id": "seed-12",
+  "audio_path": "seed://audio/12.wav",
+  "captured_at": "2026-11-18T10:00:00+00:00",
+  "utterances": [
+    {
+      "person_id": null,
+      "display_label": "Unknown speaker",
+      "text": "I found a blue umbrella by the front gate.",
+      "start": 0.0,
+      "end": 3.6,
+      "label_confidence": 0.0,
+      "status": "unknown"
+    }
+  ]
+}

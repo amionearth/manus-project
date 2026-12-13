@@ -1,0 +1,93 @@
+{
+  "versions": {
+    "pyannote.audio": "4.2.0",
+    "faster_whisper": "1.2.1",
+    "torch": "2.15.0+cpu"
+  },
+  "pipeline": {
+    "class": "SpeakerDiarization",
+    "parameters": {
+      "segmentation": "{'min_duration_off': <pyannote.pipeline.parameter.Uniform object at 0x00000119CDFAAD20>}",
+      "clustering": "{'threshold': <pyannote.pipeline.parameter.Uniform object at 0x00000119CDF47B30>, 'Fa': <pyannote.pipeline.parameter.Uniform object at 0x00000119D30B1310>, 'Fb': <pyannote.pipeline.parameter.Uniform object at 0x00000119D30B13D0>}"
+    },
+    "default_parameters": {
+      "segmentation": "{'min_duration_off': 0.0}",
+      "clustering": "{'threshold': 0.6, 'Fa': 0.07, 'Fb': 0.8}"
+    },
+    "attrs": [
+      "CACHED_SEGMENTATION",
+      "_apply_batch",
+      "_audio",
+      "_expects_num_speakers",
+      "_flatten",
+      "_flattened_parameters",
+      "_inferences",
+      "_instantiated",
+      "_models",
+      "_otel_name",
+      "_otel_origin",
+      "_parameters",
+      "_pipelines",
+      "_plda",
+      "_training",
+      "_unflatten",
+      "apply",
+      "classes",
+      "cuda",
+      "default_parameters",
+      "der_variant",
+      "dump_params",
+      "embedding",
+      "embedding_batch_size",
+      "embedding_exclude_overlap",
+      "freeze",
+      "from_pretrained",
+      "get_direction",
+      "get_embeddings",
+      "get_metric",
+      "get_segmentations",
+      "initialize",
+      "instantiate",
+      "instantiated",
+      "klustering",
+      "legacy",
+      "load_params",
+      "loss",
+      "optimal_mapping",
+      "parameters",
+      "plda",
+      "prepare_one",
+      "reconstruct",
+      "segmentation_batch_size",
+      "segmentation_model",
+      "segmentation_step",
+      "set_num_speakers",
+      "setup_hook",
+      "speaker_count",
+      "to",
+      "to_annotation",
+      "to_diarization",
+      "training",
+      "write",
+      "write_format",
+      "write_rttm",
+      "write_txt"
+    ],
+    "call_signature": "(file: 'AudioFile | list[AudioFile]', preload: 'bool' = False, **kwargs) -> 'Any | Iterator[tuple[Any, Any]]'",
+    "instantiate_signature": "(params: dict) -> 'Pipeline'",
+    "has_speaker_embedding": false,
+    "_segmentation": "Inference",
+    "segmentation": "ParamDict",
+    "clustering": "VBxClustering",
+    "download_s": 3.8
+  },
+  "embedding": {
+    "model": "pyannote/wespeaker-voxceleb-resnet34-LM",
+    "dim": 256,
+    "load_s": 9.5
+  },
+  "whisper": {
+    "model": "small",
+    "load_s": 19.9
+  }
+}

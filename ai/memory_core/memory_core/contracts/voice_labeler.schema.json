@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "voice_labeler.schema.json",
+  "title": "voice_labeler output",
+  "type": "object",
+  "required": ["utterances"],
+  "properties": {
+    "source_id": {"type": "string"},
+    "audio_path": {"type": "string"},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "utterances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["person_id", "display_label", "text", "start", "end", "label_confidence", "status"],
+        "properties": {
+          "person_id": {"type": ["string", "null"]},
+          "display_label": {"type": "string"},
+          "text": {"type": "string"},
+          "start": {"type": "number", "minimum": 0},
+          "end": {"type": "number", "minimum": 0},
+          "label_confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "status": {"enum": ["identified", "uncertain", "unknown"]}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

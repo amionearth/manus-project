@@ -1,0 +1,5 @@
+numpy>=1.26,<2
+opencv-contrib-python==4.10.0.84
+Pillow>=10,<12
+PyYAML>=6.0,<7
+psutil>=5.9,<7

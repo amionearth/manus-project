@@ -1,0 +1,20 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\voice-system\\tests\\audio\\silence_test.wav",
+    "captured_at": null,
+    "duration_s": 4.0,
+    "sha256": "f751fd7094be088dc785125e4a1a0222a17c2bd20469aa31728ca5e515ed5809"
+  },
+  "speakers": [],
+  "utterances": [],
+  "timings": {
+    "vad_s": 0.017,
+    "diarization_s": 0.0,
+    "stt_s": 0.0,
+    "matching_s": 0.0,
+    "realtime_factor": 0.005
+  },
+  "errors": []
+}

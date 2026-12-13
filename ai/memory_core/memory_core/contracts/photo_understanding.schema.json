@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "photo_understanding.schema.json",
+  "title": "photo_understanding output",
+  "type": "object",
+  "required": ["image_path", "captured_at", "caption", "objects", "ocr_text"],
+  "properties": {
+    "source_id": {"type": "string"},
+    "image_path": {"type": "string"},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "caption": {"type": "string"},
+    "objects": {"type": "array", "items": {"type": "string"}},
+    "ocr_text": {"type": "string"}
+  },
+  "additionalProperties": true
+}

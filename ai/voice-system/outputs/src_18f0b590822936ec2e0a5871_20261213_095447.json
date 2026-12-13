@@ -1,0 +1,20 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\COMEM\\data\\media\\2026\\12\\13\\src_18f0b590822936ec2e0a5871.wav",
+    "captured_at": "2026-12-13T09:54:43+05:30",
+    "duration_s": 0.2,
+    "sha256": "55006117b5f1c40e8a7f00497ea6bfb14a433eb19c32cb74fd09d853c1aa81ee"
+  },
+  "speakers": [],
+  "utterances": [],
+  "timings": {
+    "vad_s": 0.205,
+    "diarization_s": 0.0,
+    "stt_s": 0.0,
+    "matching_s": 0.0,
+    "realtime_factor": 15.163
+  },
+  "errors": []
+}

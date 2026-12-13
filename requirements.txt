@@ -1,0 +1,33 @@
+# Cognimemory Python dependencies (Windows, Python 3.12, CPU).
+#
+# torch/torchaudio must come from the CPU wheel index first:
+#   pip install torch==2.15.0+cpu torchaudio==2.11.1+cpu --index-url https://download.pytorch.org/whl/cpu
+# scripts\install.bat does this automatically.
+
+# --- backend (FastAPI) ---
+fastapi==0.168.0
+starlette==1.10.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+pydantic==2.14.4
+dateparser==1.5.1
+httpx==0.29.0
+jsonschema==4.26.0
+PyYAML==6.0.4
+psutil==7.2.2
+pytest==9.2.0
+
+# --- speech: diarization, speaker embeddings, STT ---
+pyannote.audio==4.2.0
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+soundfile==0.14.0
+numpy==2.5.5
+scipy==1.18.1
+huggingface-hub==2.7.0
+hf_xet==1.8.2
+
+# --- vision: faces and photos ---
+opencv-contrib-python==4.10.0.84
+opencv-python-headless==5.1.0.95
+Pillow>=10,<12

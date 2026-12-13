@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "face-identifier"
+version = "0.1.0"
+description = "Offline, local face identification memory module"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = "MIT"
+authors = [{name = "face_identifier contributors"}]
+dependencies = [
+  "numpy>=1.26,<2",
+  "opencv-contrib-python==4.10.0.84",
+  "Pillow>=10,<12",
+  "PyYAML>=6.0,<7",
+  "psutil>=5.9,<7",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[project.scripts]
+face-identifier = "face_identifier.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["face_identifier*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

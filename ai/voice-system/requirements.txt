@@ -1,0 +1,16 @@
+# Installed and verified on Windows 11, Python 3.12.10, CPU only.
+# torch/torchaudio must come from the CPU wheel index:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+torchaudio==2.11.1+cpu
+pyannote.audio==4.2.0
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+soundfile==0.14.0
+numpy==2.5.5
+scipy==1.18.1
+PyYAML==6.0.4
+psutil==7.2.2
+huggingface-hub==2.7.0
+hf_xet==1.8.2
+pytest==9.0.1

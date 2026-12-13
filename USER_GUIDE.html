@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cognimemory — How to Use</title>
+<style>
+  :root {
+    --ink: #1d3142; --muted: #5b6b78; --teal: #0f6f66; --paper: #f7f6f1;
+    --line: #d9dedb; --soft: #eef3f1; --warn: #8a5a12; --warn-bg: #fdf6e3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px 80px; }
+  header.doc {
+    padding: 40px 0 24px; border-bottom: 3px solid var(--teal); margin-bottom: 28px;
+  }
+  header.doc h1 { margin: 0; font-size: 2.1rem; line-height: 1.2; }
+  header.doc p { color: var(--muted); margin: 8px 0 0; }
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 40px; align-items: start; }
+  nav.toc {
+    position: sticky; top: 0; max-height: 100vh; overflow-y: auto;
+    padding: 8px 0 24px; font-size: 15px;
+  }
+  nav.toc h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+  nav.toc ul { list-style: none; margin: 0; padding-left: 0; }
+  nav.toc ul ul { padding-left: 14px; }
+  nav.toc li { margin: 2px 0; }
+  nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 3px 8px; border-radius: 6px; }
+  nav.toc a:hover { background: var(--soft); color: var(--teal); }
+  main { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 36px 44px; }
+  h1, h2, h3, h4 { line-height: 1.3; margin: 1.6em 0 .6em; }
+  h1 { font-size: 1.9rem; } h2 { font-size: 1.5rem; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  h3 { font-size: 1.2rem; } h4 { font-size: 1.02rem; }
+  h1:first-child, h2:first-child { margin-top: 0; }
+  p, li { margin: .55em 0; }
+  a { color: var(--teal); }
+  code {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: .9em;
+    background: var(--soft); padding: 1px 6px; border-radius: 5px; word-break: break-word;
+  }
+  pre { background: #16302f; color: #e8f1ee; padding: 16px 18px; border-radius: 10px; overflow-x: auto; }
+  pre code { background: none; color: inherit; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95em; }
+  th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  tr:nth-child(even) td { background: #fbfcfb; }
+  blockquote { margin: 16px 0; padding: 12px 18px; background: var(--warn-bg); border-left: 4px solid var(--warn); color: #4a3a1a; border-radius: 0 8px 8px 0; }
+  img { max-width: 100%; height: auto; border-radius: 10px; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+  ul, ol { padding-left: 24px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 16px; }
+    nav.toc { position: static; max-height: none; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 14px 18px; }
+    main { padding: 22px; }
+  }
+  @media print {
+    nav.toc { display: none; } .layout { display: block; } main { border: 0; padding: 0; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc">
+    <h1>Cognimemory — How to Use</h1>
+    <p>Generated from USER_GUIDE.md — Cognimemory local memory companion.</p>
+  </header>
+  <div class="layout">
+    <nav class="toc">
+      <h2>Contents</h2>
+      <div class="toc">
+<ul>
+<li><a href="#cognimemory-how-to-use">Cognimemory — How to Use</a><ul>
+<li><a href="#1-install-it-one-time">1. Install it (one time)</a></li>
+<li><a href="#2-start-it">2. Start it</a></li>
+<li><a href="#3-sign-in">3. Sign in</a><ul>
+<li><a href="#try-it-safely-first">Try it safely first</a></li>
+</ul>
+</li>
+<li><a href="#4-add-the-people-in-their-life">4. Add the people in their life</a><ul>
+<li><a href="#let-each-family-member-sign-in-as-themselves">Let each family member sign in as themselves</a></li>
+</ul>
+</li>
+<li><a href="#5-fill-it-with-memories">5. Fill it with memories</a></li>
+<li><a href="#6-set-reminders">6. Set reminders</a></li>
+<li><a href="#7-using-it-with-the-patient">7. Using it with the patient</a></li>
+<li><a href="#8-using-it-as-a-family-member">8. Using it as a family member</a><ul>
+<li><a href="#asking-a-question">Asking a question</a></li>
+</ul>
+</li>
+<li><a href="#9-connect-a-phone">9. Connect a phone</a></li>
+<li><a href="#10-everyday-tips">10. Everyday tips</a></li>
+<li><a href="#11-if-something-does-not-work">11. If something does not work</a></li>
+<li><a href="#12-updating-and-removing">12. Updating and removing</a></li>
+<li><a href="#your-privacy">Your privacy</a></li>
+</ul>
+</li>
+</ul>
+</div>
+
+    </nav>
+    <main>
+<h1 id="cognimemory-how-to-use">Cognimemory — How to Use</h1>
+<p>Cognimemory is a memory helper for a person with memory loss and the family who looks after
+them. It keeps photos, voice recordings, reminders and family messages in one place, and it
+can answer simple questions about them, like <em>"What did Anu bring when she visited?"</em></p>
+<p>Everything stays on your own computer. Nothing is uploaded to the internet.</p>
+<p>This guide only explains how to install the app and how to use it.</p>
+<hr>
+<h2 id="1-install-it-one-time">1. Install it (one time)</h2>
+<ol>
+<li>Put the <strong>Cognimemory</strong> folder somewhere you will keep it, for example in your Documents.
+   Please do not move it again afterwards, or the shortcut will stop working.</li>
+<li>Open the folder and double-click <strong>install</strong>.</li>
+<li>A black window will show what it is doing. This is normal. Just wait.</li>
+<li>If it asks whether you want to download the AI models, type <strong>Y</strong> and press Enter. This is
+   the biggest part and can take a while, so leave the computer running.</li>
+<li>When it finishes, it will offer to put a <strong>Cognimemory</strong> icon on your Desktop. Say yes.</li>
+<li>Close the black window. You will not need it again.</li>
+</ol>
+<p>If the window tells you something is missing, write down the message it shows and give it to
+whoever helps you with the computer. You do not need to understand it.</p>
+<hr>
+<h2 id="2-start-it">2. Start it</h2>
+<p>Double-click the <strong>Cognimemory</strong> icon on your Desktop.</p>
+<p>The app opens in its own window, like any other program. There are no other windows to close
+and nothing else to start. The very first time it may take a minute — please be patient.</p>
+<p>To stop it, just close the app window.</p>
+<hr>
+<h2 id="3-sign-in">3. Sign in</h2>
+<p>The first time, sign in with the name <strong>admin</strong> and the password that was saved for you during
+installation. Change that password to something you will remember in <strong>Privacy &amp; Settings</strong>.</p>
+<h3 id="try-it-safely-first">Try it safely first</h3>
+<p>The app comes with a pretend family so you can look around without breaking anything. On the
+sign-in page, press one of these buttons:</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>You see the app as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lakshmi (patient)</td>
+<td>the person being cared for</td>
+</tr>
+<tr>
+<td>Anu (daughter)</td>
+<td>a family member</td>
+</tr>
+<tr>
+<td>Rahul (son)</td>
+<td>a family member</td>
+</tr>
+<tr>
+<td>Meera (caregiver)</td>
+<td>the caregiver</td>
+</tr>
+</tbody>
+</table>
+<p>The password for all four is <strong>Demo1234!</strong>. A yellow banner reminds you that these people are
+not real.</p>
+<p>When you are ready to start for real, sign in as <strong>admin</strong>, open <strong>Privacy &amp; Settings</strong> and
+press <strong>Reset demo data</strong>. The pretend family is rebuilt from scratch, and anything you added
+yourself is kept.</p>
+<hr>
+<h2 id="4-add-the-people-in-their-life">4. Add the people in their life</h2>
+<ol>
+<li>Open <strong>People</strong> in the menu on the left.</li>
+<li>Press <strong>Add person</strong>.</li>
+<li>Type their name and choose who they are — daughter, son, friend, nurse.</li>
+<li>Save. Repeat for everyone the patient sees often.</li>
+</ol>
+<p>A photo of each person helps a lot, because faces are easier to recognise than names.</p>
+<h3 id="let-each-family-member-sign-in-as-themselves">Let each family member sign in as themselves</h3>
+<ol>
+<li>Go back to the sign-in page.</li>
+<li>Press <strong>Create account</strong>.</li>
+<li>Choose a username and a simple password, then save.</li>
+</ol>
+<p>Do this once for each person, then give them their username and password. Their name will
+appear on the messages they send.</p>
+<hr>
+<h2 id="5-fill-it-with-memories">5. Fill it with memories</h2>
+<p>The more you add, the more helpful the answers become.</p>
+<p><strong>Photos.</strong> Open <strong>Photos</strong>, press <strong>Upload photo</strong>, choose a picture, and write one short
+line about it — for example <em>"Anu and the grandchildren at the beach."</em></p>
+<p><strong>Recordings.</strong> Voice recordings arrive from the family's phone (see section 8). Cognimemory
+listens to them, works out who spoke, and writes them down, so you can read a conversation
+later instead of replaying all of it.</p>
+<p><strong>Memory Timeline.</strong> Everything you add appears here in date order. Open any memory to see the
+original photo or hear the original recording. The written summary is only a helper — the real
+photo or recording is always there.</p>
+<p><strong>Daily Memory Book.</strong> A calm summary of a day, nice to read together in the evening.</p>
+<hr>
+<h2 id="6-set-reminders">6. Set reminders</h2>
+<ol>
+<li>Open <strong>Tasks &amp; Reminders</strong>.</li>
+<li>Press <strong>Add reminder</strong>.</li>
+<li>Type what needs doing and when — for example <em>"Blood pressure tablet, every morning at 9."</em></li>
+<li>Save.</li>
+</ol>
+<p>The patient sees the reminder on their home screen. When it is done, a family member ticks it
+off in <strong>Tasks &amp; Reminders</strong>.</p>
+<hr>
+<h2 id="7-using-it-with-the-patient">7. Using it with the patient</h2>
+<p>Press <strong>Open patient mode</strong> at the bottom of the menu on the left. The screen becomes simple
+and large, with only a few big buttons:</p>
+<ul>
+<li><strong>Today</strong> — what happened today, in plain words.</li>
+<li><strong>Ask</strong> — press the microphone and ask a question out loud, such as <em>"Who visited me
+  yesterday?"</em> The answer is spoken back.</li>
+<li><strong>Reminders</strong> — what to do next, in large clear writing.</li>
+<li><strong>Family</strong> — messages from the family, which can be read aloud.</li>
+</ul>
+<p>There is nothing to set up on this screen, so it is safe to leave the patient alone with it.</p>
+<hr>
+<h2 id="8-using-it-as-a-family-member">8. Using it as a family member</h2>
+<p>Sign in with your own account. The menu on the left gives you:</p>
+<table>
+<thead>
+<tr>
+<th>Menu</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview</td>
+<td>What happened today, at a glance</td>
+</tr>
+<tr>
+<td>Ask Memory</td>
+<td>Ask questions in your own words</td>
+</tr>
+<tr>
+<td>Memory Timeline</td>
+<td>Every memory, with its photo or recording</td>
+</tr>
+<tr>
+<td>People</td>
+<td>Who is in the patient's life</td>
+</tr>
+<tr>
+<td>Photos and Audio</td>
+<td>Pictures and recordings</td>
+</tr>
+<tr>
+<td>Tasks &amp; Reminders</td>
+<td>Medicines, appointments, daily routines</td>
+</tr>
+<tr>
+<td>Family Messages</td>
+<td>Send messages to the patient and read replies</td>
+</tr>
+<tr>
+<td>Daily Memory Book</td>
+<td>A day's summary to read together</td>
+</tr>
+</tbody>
+</table>
+<h3 id="asking-a-question">Asking a question</h3>
+<ol>
+<li>Open <strong>Ask Memory</strong>.</li>
+<li>Type your question, or press the microphone and speak.</li>
+<li>Press <strong>Send</strong>. The answer appears like a chat message, with small cards showing the photos
+   or recordings it used. Press a card to see the original.</li>
+<li>Press <strong>Stop speaking</strong> if you do not want to hear it, or <strong>Repeat</strong> to ask again.</li>
+</ol>
+<p>Keep questions short and specific — <em>"What did Meera cook last Sunday?"</em> works better than
+long explanations. If something was never recorded, the app says so honestly instead of
+guessing.</p>
+<hr>
+<h2 id="9-connect-a-phone">9. Connect a phone</h2>
+<p>A phone lets the family add photos and voice notes without sitting at the computer.</p>
+<ol>
+<li>Connect the phone and the computer to the <strong>same Wi-Fi</strong>.</li>
+<li>On the computer, open <strong>Device &amp; Models</strong>. Leave the choice on <strong>Same Wi-Fi</strong> and press
+   <strong>Add device</strong>.</li>
+<li>A square code appears on the screen. Point the phone camera at it and tap the link that
+   pops up. On the phone page, tap <strong>Pair this phone</strong>.</li>
+<li>Back on the computer, press <strong>Approve</strong> when the phone's name appears.</li>
+<li>On the phone you can now take a photo or record a voice note, add a short description and
+   press <strong>Send</strong>. It appears in Cognimemory a few seconds later.</li>
+</ol>
+<p>If the phone cannot connect, check that both are on the same Wi-Fi and try a <strong>New code</strong>.</p>
+<hr>
+<h2 id="10-everyday-tips">10. Everyday tips</h2>
+<ul>
+<li>Leave the app open on the computer used by the patient (you can minimise the window), so
+  reminders and family messages arrive on time.</li>
+<li>Ask for a backup now and then — a copy of everything, kept on a USB stick or another
+  computer — so nothing is lost if the computer has a problem.</li>
+<li>If you want the app to open by itself when the computer starts, ask whoever helps you to
+  add it to the start-up list.</li>
+</ul>
+<hr>
+<h2 id="11-if-something-does-not-work">11. If something does not work</h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nothing happens when I double-click the icon</td>
+<td>Wait half a minute and try again. If still nothing, restart the computer and try once more</td>
+</tr>
+<tr>
+<td>"Cognimemory is not installed yet"</td>
+<td>Double-click <strong>install</strong> once, then try again</td>
+</tr>
+<tr>
+<td>The page says the computer is "not reachable"</td>
+<td>Close the app window, then start it again from the Desktop icon</td>
+</tr>
+<tr>
+<td>Ask Memory says "Language model offline"</td>
+<td>The extra AI program is not running. Ask whoever set it up to start it</td>
+</tr>
+<tr>
+<td>An answer seems wrong or invented</td>
+<td>Add the missing photo or recording. The app only knows what has been given to it</td>
+</tr>
+<tr>
+<td>The phone will not connect</td>
+<td>Both on the same Wi-Fi? Then press <strong>New code</strong> and scan again</td>
+</tr>
+<tr>
+<td>I forgot the admin password</td>
+<td>Look in the password file saved during installation, or ask whoever set it up</td>
+</tr>
+</tbody>
+</table>
+<p>If none of that helps, close the app, double-click <strong>diagnose</strong>, and give the report it
+creates to whoever helps you. It explains the problem in plain words.</p>
+<hr>
+<h2 id="12-updating-and-removing">12. Updating and removing</h2>
+<p><strong>To update:</strong> close the app window and double-click <strong>update</strong>. Your memories, photos and
+recordings are kept, and a safety copy is made first.</p>
+<p><strong>To remove:</strong> close the app and double-click <strong>uninstall</strong>. It asks before removing anything,
+and it never deletes your memories. If you also want to erase those, it will tell you how.</p>
+<hr>
+<h2 id="your-privacy">Your privacy</h2>
+<p>Photos, recordings, conversations and answers all stay on your own computer. Nothing is sent
+anywhere. The app only uses the internet while it is being installed, or if your family
+deliberately turns on the optional link for relatives who live in another house.</p>
+    </main>
+  </div>
+</div>
+</body>
+</html>
