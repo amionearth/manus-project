@@ -64,6 +64,23 @@ if errorlevel 1 (
 )
 echo [4/21] npm found.
 
+rem ------------------------------------------------------- Cloudflare Tunnel
+where cloudflared >nul 2>nul
+if errorlevel 1 (
+  echo Cloudflared enables secure family access from outside this computer.
+  echo Without it, Cognimemory remains local-only and works normally.
+  where winget >nul 2>nul
+  if errorlevel 1 (
+    echo Install cloudflared from https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+  ) else (
+    set /p "CFANSWER=Install Cloudflare Tunnel now with winget? [y/N]: "
+    if /i "!CFANSWER!"=="y" (
+      winget install --id Cloudflare.cloudflared -e --accept-package-agreements --accept-source-agreements
+      if errorlevel 1 echo [WARN] cloudflared install failed; install it later to enable remote access.
+    )
+  )
+) else echo Cloudflare Tunnel (cloudflared) is installed.
+
 rem --------------------------------------------------------- 5. virtual environment
 if exist "%PY%" (
   echo [5/21] Python environment already exists - reusing it.
@@ -119,6 +136,7 @@ if not exist "%ROOT%\config.yaml" (
     copy /y "%ROOT%\config.example.yaml" "%ROOT%\config.yaml" >nul
   )
 )
+if not exist "%ROOT%\.env" if exist "%ROOT%\.env.example" copy /y "%ROOT%\.env.example" "%ROOT%\.env" >nul
 echo [9/21] Initialising the database ...
 pushd "%ROOT%\backend"
 "%PY%" -m comem init >>"%LOG%" 2>&1
@@ -212,8 +230,11 @@ echo  ------------------------------------------------------------------
 echo   Installation finished.
 echo   Start Cognimemory with the desktop shortcut "Cognimemory",
 echo   or double-click scripts\launch.bat.
-echo   Data folder: %LOCALAPPDATA%\Cognimemory\data
-echo  ------------------------------------------------------------------
+  echo   Data folder: %LOCALAPPDATA%\Cognimemory\data
+  echo   Quick Tunnel provides a temporary HTTPS family URL by default.
+  echo   For a permanent hostname, follow the 5 setup notes in .env.example.
+  echo   Keep the tunnel config and credentials in %USERPROFILE%\.cloudflared, never in Git.
+  echo  ------------------------------------------------------------------
 echo ==== install finished %DATE% %TIME% ====>>"%LOG%"
 pause
 exit /b 0

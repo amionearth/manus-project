@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from . import jobs
 from . import nightly
 from . import person_folders
+from . import public_access
 from . import voice_review
 from .family import AuthError
 from .ids import iso, new_id, utc_now
@@ -178,6 +179,11 @@ def create_app(service: ComemService | None = None) -> FastAPI:
                 raise HTTPException(status_code=403, detail=friendly or str(exc))
         return dep
 
+    def secure_cookie(request: Request, response: Response, token: str, hours: int) -> None:
+        secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+        response.set_cookie("comem_token", token, httponly=True, secure=secure,
+                            samesite="lax", max_age=hours * 3600, path="/")
+
     @app.exception_handler(AuthError)
     async def auth_error(_: Request, exc: AuthError):
         return JSONResponse(status_code=403, content={"detail": str(exc)})
@@ -187,16 +193,19 @@ def create_app(service: ComemService | None = None) -> FastAPI:
     def health():
         return svc.health()
 
+    @app.get("/api/public/status")
+    def public_status():
+        return public_access.status(svc.cfg)
+
     @app.post("/api/auth/login")
-    def login(body: LoginBody, response: Response):
+    def login(body: LoginBody, request: Request, response: Response):
         try:
             result = svc.family.login(body.username, body.password)
         except AuthError as exc:
             raise HTTPException(status_code=401, detail=str(exc))
         # Cookie lets <audio>/<img> evidence URLs authenticate without custom headers.
         hours = int(float(svc.cfg.get("server.session_hours", 12)))
-        response.set_cookie("comem_token", result["token"], httponly=True, samesite="lax",
-                            max_age=hours * 3600)
+        secure_cookie(request, response, result["token"], hours)
         return result
 
     @app.post("/api/auth/logout")
@@ -208,7 +217,7 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         return {"ok": True}
 
     @app.post("/api/auth/register")
-    def register(body: RegisterBody, response: Response):
+    def register(body: RegisterBody, request: Request, response: Response):
         if not svc.cfg.get("server.allow_registration", True):
             raise HTTPException(status_code=403, detail="registration is disabled")
         try:
@@ -218,8 +227,7 @@ def create_app(service: ComemService | None = None) -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc))
         result = svc.family.login(body.username, body.password)
         hours = int(float(svc.cfg.get("server.session_hours", 12)))
-        response.set_cookie("comem_token", result["token"], httponly=True, samesite="lax",
-                            max_age=hours * 3600)
+        secure_cookie(request, response, result["token"], hours)
         return result | {"user": user}
 
     @app.get("/api/auth/me")
@@ -405,11 +413,11 @@ def create_app(service: ComemService | None = None) -> FastAPI:
     def people(include_unknown: bool = True, user: dict[str, Any] = Depends(need("view_timeline"))):
         rows = svc.registry.list_people(include_unknown=include_unknown)
         accounts = {r["person_id"]: dict(r) for r in svc.store.query(
-            "SELECT person_id, username, display_name, role, disabled FROM family_users"
+            "SELECT user_id, person_id, username, display_name, role, disabled FROM family_users"
             " WHERE person_id IS NOT NULL ORDER BY role, username")}
         for row in rows:
             acct = accounts.get(row["person_id"])
-            row["account"] = ({"username": acct["username"], "role": acct["role"],
+            row["account"] = ({"user_id": acct["user_id"], "username": acct["username"], "role": acct["role"],
                                "display_name": acct["display_name"], "disabled": bool(acct["disabled"])}
                               if acct else None)
         return rows
@@ -815,6 +823,16 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         except AuthError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
+    @app.post("/api/users/{user_id}/revoke")
+    def revoke_user_access(user_id: str, user: dict[str, Any] = Depends(need("manage_users"))):
+        target = svc.family.get_user(user_id)
+        if not target:
+            raise HTTPException(status_code=404, detail="account not found")
+        if target["role"] == "admin":
+            raise HTTPException(status_code=400, detail="the owner account cannot be revoked here")
+        svc.family.set_disabled(user_id, True, actor=user["user_id"])
+        return {"ok": True, "disabled": True, "sessions_revoked": True}
+
     # -- invitation links ------------------------------------------------
     @app.get("/api/invites")
     def invite_list(user: dict[str, Any] = Depends(need("manage_users"))):
@@ -852,7 +870,7 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         return {k: invite[k] for k in ("label", "role", "person_id", "expires_at", "status")}
 
     @app.post("/api/invites/{token}/accept")
-    def invite_accept(token: str, body: AcceptInviteBody, response: Response):
+    def invite_accept(token: str, body: AcceptInviteBody, request: Request, response: Response):
         try:
             user = svc.family.redeem_invite(token, body.username, body.password,
                                             display_name=body.display_name)
@@ -860,8 +878,7 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         except AuthError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         hours = int(float(svc.cfg.get("server.session_hours", 12)))
-        response.set_cookie("comem_token", result["token"], httponly=True, samesite="lax",
-                            max_age=hours * 3600)
+        secure_cookie(request, response, result["token"], hours)
         return result | {"user": user}
 
     # -- diagnostics -----------------------------------------------------

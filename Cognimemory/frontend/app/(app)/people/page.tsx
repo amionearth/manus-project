@@ -1,52 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, FolderOpen, Link2, ScanFace, UserPlus, Users } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { FolderOpen, ScanFace, UserPlus, Users } from "lucide-react";
+import { useRef, useState } from "react";
 import { api, type Person } from "@/lib/api";
 import { Badge, Card, EmptyState, ErrorNote, PageHeader, Spinner } from "@/components/ui";
 import { InviteLinks } from "@/components/invites";
-
-function AccessLink({ username, disabled }: { username: string; disabled?: boolean }) {
-  const [origin, setOrigin] = useState("");
-  const [copied, setCopied] = useState(false);
-  useEffect(() => setOrigin(window.location.origin), []);
-  const href = `${origin || ""}/login?user=${encodeURIComponent(username)}`;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(href);
-    } catch {
-      window.prompt("Copy this link", href);
-      return;
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
-  }
-
-  return (
-    <div className="mt-2 rounded-lg bg-paper px-2.5 py-2">
-      <p className="flex items-center gap-1 text-[13px] font-medium uppercase tracking-wide text-teal">
-        <Link2 size={13} /> Sign-in link
-        {disabled ? <span className="ml-1 normal-case text-[#7a4d0c]">(account disabled)</span> : null}
-      </p>
-      <div className="mt-1 flex items-center gap-2">
-        <a href={href} className="break-all text-[13px] leading-snug text-teal underline" title={href}>
-          {href}
-        </a>
-        <button
-          type="button"
-          onClick={copy}
-          className="btn !min-h-8 shrink-0 self-start !px-2 !py-1 text-[13px]"
-          aria-label={`Copy sign-in link for ${username}`}
-        >
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 type FolderManifest = {
   folder?: string;
@@ -138,6 +97,10 @@ export default function PeoplePage() {
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["people"] }),
   });
+  const revoke = useMutation({
+    mutationFn: (id: string) => api(`/api/users/${id}/revoke`, { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["people"] }),
+  });
 
   function askName(person: Person) {
     const name = window.prompt("Name this person", person.display_name ?? person.name ?? "");
@@ -155,6 +118,7 @@ export default function PeoplePage() {
       {people.isLoading ? <Spinner /> : null}
       {people.error ? <ErrorNote error={people.error} /> : null}
       {rename.error ? <ErrorNote error={rename.error} /> : null}
+      {revoke.error ? <ErrorNote error={revoke.error} /> : null}
       <InviteLinks />
       {people.data && people.data.length === 0 ? (
         <EmptyState title="No people yet">People appear here after a face or voice is enrolled or recognised.</EmptyState>
@@ -192,8 +156,13 @@ export default function PeoplePage() {
               <div key={p.person_id} className="rounded-xl border border-line p-4">
                 <p className="text-lg font-semibold">{p.display_name ?? p.name ?? "Unnamed"}</p>
                 <p className="muted">{p.relation || "Relationship not recorded"}</p>
-                {p.account ? (
-                  <AccessLink username={p.account.username} disabled={p.account.disabled} />
+                {p.account?.disabled ? <p className="muted mt-2">Account access revoked.</p> : null}
+                {p.account?.user_id && !p.account.disabled && p.account.role !== "admin" ? (
+                  <button className="btn mt-2 !min-h-9 !py-1 text-sm" onClick={() => {
+                    if (window.confirm(`Revoke access for ${p.account?.display_name ?? p.account?.username}? Their active sessions will end immediately.`)) {
+                      revoke.mutate(p.account!.user_id);
+                    }
+                  }} disabled={revoke.isPending}>Revoke account access</button>
                 ) : null}
                 <p className="muted mt-2">{p.encounter_count ?? 0} encounters</p>
                 <PersonActions person={p} />
@@ -203,8 +172,7 @@ export default function PeoplePage() {
           </div>
         )}
         <p className="muted mt-4">
-          A sign-in link opens this app with that person&apos;s username already filled in. Each person still
-          needs their own password, and the link only works on a computer that can reach this app.
+          Each family member signs in with their own account. Their authorized memories are part of this shared household library.
         </p>
       </Card>
     </>

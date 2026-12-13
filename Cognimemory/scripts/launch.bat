@@ -11,6 +11,13 @@ set "ROOT=%CD%"
 set "PY=%ROOT%\.venv\Scripts\python.exe"
 if not exist "%ROOT%\logs" mkdir "%ROOT%\logs"
 
+rem Load only safe runtime settings from the private, gitignored .env file.
+if exist "%ROOT%\.env" for /f "usebackq tokens=1,* delims==" %%A in ("%ROOT%\.env") do (
+  if "%%A"=="PUBLIC_BASE_URL" set "PUBLIC_BASE_URL=%%B"
+  if "%%A"=="CLOUDFLARE_TUNNEL_NAME" set "CLOUDFLARE_TUNNEL_NAME=%%B"
+  if "%%A"=="COMEM_DATA_DIR" set "COMEM_DATA_DIR=%%B"
+)
+
 if not defined CM_HIDDEN (
   start "" /b wscript.exe "%~dp0run_hidden.vbs" "%~f0"
   exit /b 0
@@ -56,6 +63,12 @@ if errorlevel 1 (
   exit /b 1
 )
 :web_ready
+
+rem --- public family access: supervisor auto-restarts an interrupted tunnel --
+echo [%DATE% %TIME%] starting Cloudflare tunnel supervisor >>"%LOG%"
+start "" /b powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%ROOT%\scripts\tunnel-supervisor.ps1" -Root "%ROOT%"
+timeout /t 4 /nobreak >nul
+"%PY%" "%ROOT%\scripts\wait_for_public.py" --seconds 40 >>"%LOG%" 2>&1
 
 rem --- open it like an app window -------------------------------------------
 powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%ROOT%\scripts\open_app_window.ps1"

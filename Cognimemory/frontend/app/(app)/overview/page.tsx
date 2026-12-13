@@ -5,6 +5,7 @@ import { CalendarClock, Camera, MessageCircle, Mic, Plus, Sparkles, UserRound } 
 import Link from "next/link";
 import { api, formatWhen, type Dashboard, type EventItem, type Person, type Task } from "@/lib/api";
 import { Badge, Card, EmptyState, ErrorNote, PageHeader, Spinner, Stat } from "@/components/ui";
+import { PublicAccessCard } from "@/components/public-access";
 
 export default function OverviewPage() {
   const dashboard = useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dashboard>("/api/dashboard") });
@@ -22,6 +23,7 @@ export default function OverviewPage() {
         action={<Link href="/ask" className="btn btn-primary"><Sparkles size={18} /> Ask Memory</Link>} />
       {error ? <ErrorNote error={error} /> : null}
       {loading ? <Spinner label="Loading today's memories…" /> : null}
+      <PublicAccessCard />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Events today" value={dashboard.data?.today_events?.length ?? events.data?.length ?? 0}
           hint="Captured on this computer" />

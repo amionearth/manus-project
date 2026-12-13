@@ -48,6 +48,7 @@ export type Person = {
   last_seen_utc?: string | null;
   links?: unknown[];
   account?: {
+    user_id: string;
     username: string;
     role: string;
     display_name?: string | null;

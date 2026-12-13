@@ -118,7 +118,11 @@ class FamilyService:
             "SELECT * FROM family_users ORDER BY role, username")]
 
     def set_disabled(self, user_id: str, disabled: bool, *, actor: str | None = None) -> None:
-        self.store.execute("UPDATE family_users SET disabled=? WHERE user_id=?", (1 if disabled else 0, user_id))
+        with self.store.transaction() as conn:
+            conn.execute("UPDATE family_users SET disabled=? WHERE user_id=?", (1 if disabled else 0, user_id))
+            if disabled:
+                conn.execute("UPDATE auth_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
+                             (iso(utc_now()), user_id))
         self.store.audit("user.disabled" if disabled else "user.enabled", user_id=actor,
                          object_type="user", object_id=user_id)
 
@@ -198,15 +202,29 @@ class FamilyService:
 
     def redeem_invite(self, token: str, username: str, password: str,
                       display_name: str = "", actor: str | None = None) -> dict[str, Any]:
-        invite = self.check_invite(token)
-        user = self.create_user(username, password, invite["role"],
-                                display_name=display_name, person_id=invite["person_id"],
-                                actor=actor or "invite")
-        self.store.execute("UPDATE invites SET used_at=?, used_by=? WHERE invite_id=?",
-                           (iso(utc_now()), user["user_id"], invite["invite_id"]))
-        self.store.audit("invite.used", user_id=user["user_id"], object_type="invite",
-                         object_id=invite["invite_id"])
-        return user
+        with self.store.transaction() as conn:
+            row = conn.execute("SELECT * FROM invites WHERE token=?", (token.strip(),)).fetchone()
+            if not row:
+                raise AuthError("This invitation link is not valid.")
+            invite = self._invite_public(dict(row))
+            if invite["status"] != "active":
+                raise AuthError(f"This invitation is {invite['status']}.")
+            now = iso(utc_now())
+            claimed = conn.execute(
+                "UPDATE invites SET used_at=?, used_by='pending' WHERE invite_id=?"
+                " AND used_at IS NULL AND revoked_at IS NULL AND expires_at>?",
+                (now, invite["invite_id"], now),
+            )
+            if claimed.rowcount != 1:
+                raise AuthError("This invitation link has already been used or expired.")
+            user = self.create_user(username, password, invite["role"],
+                                    display_name=display_name, person_id=invite["person_id"],
+                                    actor=actor or "invite")
+            conn.execute("UPDATE invites SET used_by=? WHERE invite_id=?",
+                         (user["user_id"], invite["invite_id"]))
+            self.store.audit("invite.used", user_id=user["user_id"], object_type="invite",
+                             object_id=invite["invite_id"])
+            return user
 
     def ensure_admin(self) -> dict[str, Any] | None:
         """First run: create an admin with a random password, written to a local file."""

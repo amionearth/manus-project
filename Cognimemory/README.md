@@ -5,9 +5,11 @@ caregivers. It records visits, conversations, photos and reminders on your own c
 turns them into something you can ask about in plain language: *"Who came yesterday?"*,
 *"What did Anu bring?"*, *"What did the doctor say about my tablet?"*
 
-Everything runs on `127.0.0.1`. No photo, voice recording, transcript or name is sent to a
-cloud service. It is a **web application** that runs locally: a Python backend, a Next.js
-frontend and your browser. There is no Electron, no Tauri and nothing to compile.
+The app is a **web application** hosted on the owner's computer: the Python backend, database,
+AI models and original media stay local. Cloudflare Tunnel can relay the web connection over
+HTTPS so invited family members can sign in remotely; Cloudflare handles traffic in transit, but
+the app does not store its database, models or original media in Cloudflare storage. Without a
+working tunnel, local use continues normally. There is no Electron, no Tauri and nothing to compile.
 
 ---
 
@@ -47,9 +49,10 @@ Cognimemory/
 └── .env.example              Optional environment overrides
 ```
 
-Data flow: browser → Next.js (`:3000`) → FastAPI (`:8770`) → SQLite + media files. Voice and
-photo processing runs in background workers using the models in `ai/`. The conversational
-answers come from a local Ollama model; if it is not installed the built-in rule engine answers.
+Data flow: local or invited browser → (optional Cloudflare Tunnel) → Next.js (`:3000`) → FastAPI
+(`:8770`) → local SQLite + media files. Voice and photo processing runs in background workers
+using the models in `ai/`. The conversational answers come from a local Ollama model; if it is
+not installed the built-in rule engine answers.
 
 **Your memories never live in the repository.** The database, photos, recordings, transcripts
 and backups are stored in `%LOCALAPPDATA%\Cognimemory\data` (change it with `COMEM_DATA_DIR`).
@@ -97,14 +100,37 @@ These are fictional people, and an administrator can rebuild the demo at any tim
 ## 5. One-click launching
 
 Double-click the **Cognimemory** desktop shortcut (or `scripts\launch.bat`). It starts the
-backend, waits until it answers, starts the web application, waits until it answers, and then
-opens `http://localhost:3000` in an app-style Edge/Chrome window. If either service is already
-running it is reused instead of started twice. If something fails, it says which log file to
-read. To stop everything, run `scripts\stop.bat` (or sign out and close the app window).
+backend, waits until it answers, starts the web application, starts the Cloudflare Tunnel
+supervisor if `cloudflared` is installed, and opens `http://localhost:3000` in an app-style
+Edge/Chrome window. The dashboard shows public access status. Tunnel failure does not stop local
+use. If something fails, see `logs\launch.log` and the other logs in `logs\`. To stop everything,
+run `scripts\stop.bat` (or sign out and close the app window).
 
 The first launch after `install.bat` may take up to a minute while the AI modules load.
 
-## 6. Phone pairing
+## 6. Family invitations and remote access
+
+With `cloudflared` installed, the launcher starts a temporary HTTPS Quick Tunnel by default.
+The owner dashboard shows its current address and whether it is reachable. In **People → Invitation
+links**, create a separate invitation for each family member and share that HTTPS link. Each link
+is random, expires, and can be accepted once. The family member chooses a personal username and
+password. The owner can copy, regenerate, or revoke invitations, and can revoke an account to end
+its active sessions. Do not send a link that is no longer shown as connected.
+
+Quick Tunnel addresses can change after a restart, so re-share the current address/link if it
+changes. For a permanent hostname, you need a domain managed by Cloudflare and a named tunnel;
+follow the setup notes in `.env.example`. Keep the tunnel configuration and credentials under
+`%USERPROFILE%\.cloudflared`, outside Git. Set `PUBLIC_BASE_URL` to the HTTPS hostname and
+`CLOUDFLARE_TUNNEL_NAME` to the configured tunnel name in the private `.env` file.
+
+The tunnel relays the web app; it does not move the owner's AI models, database or original media
+to Cloudflare storage. Assume Cloudflare can process web traffic in transit. Authorized accounts
+see the shared household memory library; this application does not provide private per-member
+memory timelines.
+
+If the tunnel is offline, the owner can still use the local app at `http://localhost:3000`.
+
+## 7. Phone pairing
 
 1. On the computer: **Device & Models → Add device**. A QR code appears.
 2. On the phone (same Wi-Fi): scan the QR code. The browser opens the pairing page.
@@ -112,20 +138,18 @@ The first launch after `install.bat` may take up to a minute while the AI module
 4. On the phone you can take a photo or record a voice note; it lands in the timeline within
    seconds and is processed by the AI like any other capture.
 
-For a phone on another network, start a tunnel and use its address:
-`cloudflared tunnel --url http://localhost:8770` prints a public HTTPS address; open
-`<address>/pair` on the phone and scan/enter the pairing code. HTTPS is required for the phone
-camera and microphone.
+For remote family use, share an invitation link from **People → Invitation links**. Do not use
+`http://<computer-ip>:3000` or a `localhost` address as a public invitation link.
 
-## 7. Local network access
+## 8. Account and memory access
 
-Family members on the same Wi-Fi can open `http://<computer-ip>:3000` if you allow port 3000
-through Windows Firewall (the app itself listens on `127.0.0.1`, so this is an explicit choice).
-They create their own account on the sign-in page or receive one from the administrator, and
-can then read the timeline, ask questions and post messages according to their role
-(admin, family, readonly, patient).
+Every family member signs in with an individual account and the backend checks role permissions.
+The `readonly` role is view-only; family and caregiver accounts have additional actions. Revoking
+an account invalidates its existing sessions. Household memories are shared with authorized users,
+not stored as separate private per-user timelines. Only share invitations with people who should
+have access to that household library.
 
-## 8. AI model installation
+## AI model installation
 
 | Model | Size | How |
 |---|---|---|
@@ -217,7 +241,7 @@ Restore: close the app, replace that folder with your copy, and start the app ag
 
 ```bat
 cd backend
-..\.venv\Scripts\python.exe -m pytest -q              :: 49 fast tests
+..\.venv\Scripts\python.exe -m pytest -q              :: backend tests
 set RUN_SLOW=1 && ..\.venv\Scripts\python.exe -m pytest -q   :: + real models (slow)
 ```
 
