@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Link2, UserPlus, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Copy, FolderOpen, Link2, ScanFace, UserPlus, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Person } from "@/lib/api";
 import { Badge, Card, EmptyState, ErrorNote, PageHeader, Spinner } from "@/components/ui";
 import { InviteLinks } from "@/components/invites";
@@ -44,6 +44,85 @@ function AccessLink({ username, disabled }: { username: string; disabled?: boole
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
+    </div>
+  );
+}
+
+type FolderManifest = {
+  folder?: string;
+  person?: { person_id: string; name?: string; display_name?: string };
+  files?: string[];
+  counts?: Record<string, number>;
+};
+
+function PersonActions({ person }: { person: Person }) {
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [folder, setFolder] = useState<FolderManifest | null>(null);
+  const [faceMessage, setFaceMessage] = useState("");
+
+  const enroll = useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return api<{ faces_enrolled?: number; detail?: string }>(`/api/people/${person.person_id}/face`, {
+        method: "POST",
+        body: form,
+      });
+    },
+    onSuccess: (data) => {
+      setFaceMessage(
+        data.faces_enrolled
+          ? `Saved. ${data.faces_enrolled} face(s) learned for this person.`
+          : "Photo saved. No usable face was found in it — try a clear, front-facing photo.",
+      );
+      qc.invalidateQueries({ queryKey: ["people"] });
+    },
+  });
+
+  const loadFolder = useMutation({
+    mutationFn: () => api<FolderManifest>(`/api/people/${person.person_id}/folder`),
+    onSuccess: (data) => setFolder(data),
+  });
+
+  return (
+    <div className="mt-3 space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <button className="btn !min-h-10 !py-2" onClick={() => input.current?.click()} disabled={enroll.isPending}>
+          <ScanFace size={16} /> {enroll.isPending ? "Learning face…" : "Add face photo"}
+        </button>
+        <button className="btn !min-h-10 !py-2" onClick={() => loadFolder.mutate()} disabled={loadFolder.isPending}>
+          <FolderOpen size={16} /> {loadFolder.isPending ? "Opening…" : "Show folder"}
+        </button>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) enroll.mutate(file);
+          e.target.value = "";
+        }}
+      />
+      {faceMessage ? <p className="muted text-sm">{faceMessage}</p> : null}
+      {enroll.error ? <ErrorNote error={enroll.error} /> : null}
+      {loadFolder.error ? <ErrorNote error={loadFolder.error} /> : null}
+      {folder ? (
+        <div className="rounded-lg bg-paper px-3 py-2 text-sm">
+          <p className="font-medium">This person&apos;s folder</p>
+          <p className="break-all">{folder.folder}</p>
+          {folder.counts ? (
+            <p className="muted">
+              {Object.entries(folder.counts)
+                .map(([key, value]) => `${value} ${key.replaceAll("_", " ")}`)
+                .join(" · ")}
+            </p>
+          ) : null}
+          <p className="muted">Media stays in the shared library; the folder holds references, not copies.</p>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -117,6 +196,7 @@ export default function PeoplePage() {
                   <AccessLink username={p.account.username} disabled={p.account.disabled} />
                 ) : null}
                 <p className="muted mt-2">{p.encounter_count ?? 0} encounters</p>
+                <PersonActions person={p} />
                 <button className="btn mt-3 !min-h-10 !py-2" onClick={() => askName(p)}>Edit name</button>
               </div>
             ))}

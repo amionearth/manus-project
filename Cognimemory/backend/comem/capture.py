@@ -186,8 +186,13 @@ class CaptureGateway:
             jobs.enqueue(self.store, "voice.process", {"source_id": source_id},
                          jobs.P4_MEDIA_UNDERSTANDING, idempotency_key=f"voice:{source_id}")
         else:
-            jobs.enqueue(self.store, "face.process", {"source_id": source_id},
-                         jobs.P4_MEDIA_UNDERSTANDING, idempotency_key=f"face:{source_id}")
+            # Photos can be held for the overnight window so the computer stays quiet
+            # during the day; the queue survives restarts because it lives in the DB.
+            from . import nightly
+            run_after = nightly.run_after_for_new_media(self.cfg, self.store)
+            jobs.enqueue_later(self.store, "face.process", {"source_id": source_id},
+                               jobs.P4_MEDIA_UNDERSTANDING, idempotency_key=f"face:{source_id}",
+                               run_after=run_after)
 
     # -- text sources (family messages, notes) ---------------------------
     def save_text(self, *, text: str, role: str, captured_at: str | None = None,

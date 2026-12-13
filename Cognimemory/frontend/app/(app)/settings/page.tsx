@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FlaskConical, LogOut, ShieldCheck } from "lucide-react";
 import { api, type User } from "@/lib/api";
 import { Badge, Card, ErrorNote, PageHeader, Spinner } from "@/components/ui";
+import { OvernightProcessing } from "@/components/overnight";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -75,6 +76,7 @@ export default function SettingsPage() {
             ) : null}
           </Card>
         ) : null}
+        {canReset ? <OvernightProcessing /> : null}
       </div>
     </>
   );

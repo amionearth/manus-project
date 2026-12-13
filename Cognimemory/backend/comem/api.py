@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import mimetypes
 import asyncio
+import shutil
+import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +17,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import jobs
+from . import nightly
+from . import person_folders
+from . import voice_review
 from .family import AuthError
 from .ids import iso, new_id, utc_now
 from .service import ComemService
@@ -125,6 +131,23 @@ class ShareBody(BaseModel):
     target_type: str
     target_id: str
     minutes: int = 60
+
+
+class ProcessingBody(BaseModel):
+    enabled: bool | None = None
+    start: str | None = None
+    end: str | None = None
+
+
+class FaceAssignBody(BaseModel):
+    person_id: str | None = None
+
+
+class SpeakerLabelBody(BaseModel):
+    speaker_key: str
+    person_id: str | None = None
+    name: str | None = None
+    relation: str = ""
 
 
 def create_app(service: ComemService | None = None) -> FastAPI:
@@ -352,7 +375,22 @@ def create_app(service: ComemService | None = None) -> FastAPI:
             params.append(modality)
         sql += " ORDER BY captured_at DESC LIMIT ?"
         params.append(min(limit, 500))
-        return [dict(r) for r in svc.store.query(sql, params)]
+        rows = []
+        for row in svc.store.query(sql, params):
+            item = dict(row)
+            try:
+                item["available"] = svc.gateway.resolve_media(item["source_id"]).is_file()
+            except Exception:
+                item["available"] = False
+            rows.append(item)
+        return rows
+
+    @app.delete("/api/sources/{source_id}")
+    def delete_source(source_id: str, user: dict[str, Any] = Depends(need("delete_memories"))):
+        try:
+            return svc.gateway.delete_source(source_id, actor=user["user_id"])
+        except Exception as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.post("/api/note")
     def note(body: AskBody, user: dict[str, Any] = Depends(need("ask_memory"))):
@@ -401,6 +439,109 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
+    # -- photos and faces ------------------------------------------------
+    @app.post("/api/photos/classify")
+    async def classify_photo(file: UploadFile = File(...),
+                             user: dict[str, Any] = Depends(need("view_photos"))):
+        """Run the real local face model on one photo. Nothing is stored."""
+        if not svc.face.available():
+            raise HTTPException(status_code=503,
+                                detail="The face model is not installed. Run install.bat again to download it.")
+        data = await file.read()
+        limit = int(float(svc.cfg.get("media.max_upload_mb", 50))) * 1024 * 1024
+        if len(data) > limit:
+            raise HTTPException(status_code=413, detail="This photo is too large for the local model.")
+        suffix = Path(file.filename or "photo.jpg").suffix.lower() or ".jpg"
+        if suffix not in (".jpg", ".jpeg", ".png", ".bmp", ".webp"):
+            raise HTTPException(status_code=400, detail="Please choose a JPG or PNG photo.")
+        work = Path(tempfile.mkdtemp(prefix="cm_classify_"))
+        path = work / f"photo{suffix}"
+        path.write_bytes(data)
+        started = time.perf_counter()
+        try:
+            result = await asyncio.to_thread(svc.face.identify, path)
+        except Exception as exc:  # the real model failed; say so
+            raise HTTPException(status_code=500, detail=f"Face model error: {exc}") from exc
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        faces = [{
+            "status": f.get("status"),
+            "name": f.get("name"),
+            "person_id": f.get("person_id"),
+            "score": f.get("match_score"),
+            "bbox": f.get("bbox"),
+            "quality": f.get("quality"),
+        } for f in result.get("faces", [])]
+        return {"faces": faces, "count": len(faces),
+                "timing_ms": round((time.perf_counter() - started) * 1000),
+                "timings": result.get("timings", {}), "errors": result.get("errors", [])}
+
+    @app.get("/api/photos/{source_id}/faces")
+    def photo_faces(source_id: str, user: dict[str, Any] = Depends(need("view_photos"))):
+        rows = svc.store.query(
+            "SELECT s.sighting_id, s.external_id, s.status, s.confidence, s.bbox_json, s.created_at,"
+            " s.person_id, p.name AS person_name FROM face_sightings s"
+            " LEFT JOIN people p ON p.person_id=s.person_id WHERE s.source_id=? ORDER BY s.created_at",
+            (source_id,))
+        return [dict(r) for r in rows]
+
+    @app.post("/api/faces/{sighting_id}/assign")
+    def assign_face(sighting_id: str, body: FaceAssignBody,
+                    user: dict[str, Any] = Depends(need("name_people"))):
+        row = svc.store.one("SELECT * FROM face_sightings WHERE sighting_id=?", (sighting_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="face sighting not found")
+        if not body.person_id:
+            raise HTTPException(status_code=400, detail="choose a person")
+        person = svc.registry.get(body.person_id)
+        if not person:
+            raise HTTPException(status_code=404, detail="person not found")
+        if row["external_id"]:
+            svc.registry.link(body.person_id, "face", row["external_id"],
+                              external_label=person.get("name") or "", confidence=1.0,
+                              status="confirmed", actor=user["user_id"])
+        svc.store.execute("UPDATE face_sightings SET person_id=?, status='identified', confidence=1.0"
+                          " WHERE sighting_id=?", (body.person_id, sighting_id))
+        if row["event_id"]:
+            svc.store.execute(
+                "INSERT OR IGNORE INTO event_people(event_id, person_id, status, confidence, source_id)"
+                " VALUES (?,?,?,?,?)",
+                (row["event_id"], body.person_id, "identified", 1.0, row["source_id"]))
+        svc.store.audit("face.assigned", user_id=user["user_id"], object_type="face_sighting",
+                        object_id=sighting_id, detail={"person_id": body.person_id})
+        person_folders.ensure_person(svc.cfg, svc.store, body.person_id)
+        return {"ok": True}
+
+    @app.post("/api/people/{person_id}/face")
+    async def enroll_face(person_id: str, file: UploadFile = File(...),
+                          user: dict[str, Any] = Depends(need("name_people"))):
+        person = svc.registry.get(person_id)
+        if not person:
+            raise HTTPException(status_code=404, detail="person not found")
+        if not svc.face.available():
+            raise HTTPException(status_code=503, detail="The face model is not installed.")
+        data = await file.read()
+        work = Path(tempfile.mkdtemp(prefix="cm_enroll_"))
+        path = work / ("photo" + (Path(file.filename or "photo.jpg").suffix.lower() or ".jpg"))
+        path.write_bytes(data)
+        try:
+            result = await asyncio.to_thread(svc.face.enroll, path,
+                                             person.get("name") or "Unknown",
+                                             person.get("relation") or "")
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        external = result.get("person_id")
+        if external:
+            svc.registry.link(person_id, "face", external,
+                              external_label=person.get("name") or "", confidence=1.0,
+                              status="confirmed", actor=user["user_id"])
+        svc.store.audit("face.enrolled", user_id=user["user_id"], object_type="person",
+                        object_id=person_id)
+        person_folders.ensure_person(svc.cfg, svc.store, person_id)
+        return {"enrolled": True, "external_id": external, "person": person}
+
     @app.post("/api/links/{link_id}/confirm")
     def confirm_link(link_id: str, user: dict[str, Any] = Depends(need("name_people"))):
         row = svc.store.one("SELECT * FROM identity_links WHERE link_id=?", (link_id,))
@@ -409,6 +550,14 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         return svc.registry.link(row["person_id"], row["module"], row["external_id"],
                                  external_label=row["external_label"], confidence=row["confidence"],
                                  status="confirmed", actor=user["user_id"])
+
+    @app.get("/api/people/{person_id}/folder")
+    def person_folder(person_id: str, user: dict[str, Any] = Depends(need("view_timeline"))):
+        try:
+            manifest = person_folders.ensure_person(svc.cfg, svc.store, person_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        return manifest
 
     @app.post("/api/people/{person_id}/merge/{duplicate_id}")
     def merge(person_id: str, duplicate_id: str, user: dict[str, Any] = Depends(need("name_people"))):
@@ -719,9 +868,41 @@ def create_app(service: ComemService | None = None) -> FastAPI:
     @app.get("/api/jobs")
     def job_list(user: dict[str, Any] = Depends(need("view_timeline"))):
         rows = svc.store.query("SELECT job_id, job_type, priority, status, attempts, error, created_at,"
-                               " started_at, finished_at FROM jobs ORDER BY created_at DESC LIMIT 100")
+                               " started_at, finished_at, run_after FROM jobs ORDER BY created_at DESC LIMIT 100")
         return {"stats": jobs.stats(svc.store), "jobs": [dict(r) for r in rows],
-                "background_paused": jobs.LIVE.active}
+                "background_paused": jobs.LIVE.active, "processing": nightly.status(svc.cfg, svc.store)}
+
+    @app.get("/api/processing")
+    def processing(user: dict[str, Any] = Depends(need("view_timeline"))):
+        return nightly.status(svc.cfg, svc.store)
+
+    @app.patch("/api/processing")
+    def processing_update(body: ProcessingBody, user: dict[str, Any] = Depends(need("change_privacy"))):
+        result = nightly.save_settings(svc.cfg, svc.store, enabled=body.enabled,
+                                       start=body.start, end=body.end)
+        svc.store.audit("processing.updated", user_id=user["user_id"],
+                        detail={"enabled": result["enabled"], "start": result["start"], "end": result["end"]})
+        return result
+
+    @app.get("/api/voice/review")
+    def voice_review_list(limit: int = 8, user: dict[str, Any] = Depends(need("view_timeline"))):
+        return voice_review.review(svc.store, limit=max(1, min(limit, 50)))
+
+    @app.post("/api/voice/review/{source_id}/label")
+    def voice_review_label(source_id: str, body: SpeakerLabelBody,
+                           user: dict[str, Any] = Depends(need("name_people"))):
+        try:
+            return voice_review.correct(svc.store, svc.voice, source_id=source_id,
+                                        speaker_key=body.speaker_key, person_id=body.person_id,
+                                        name=body.name, relation=body.relation,
+                                        actor=user["user_id"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/jobs/{job_id}/retry")
+    def job_retry(job_id: str, user: dict[str, Any] = Depends(need("change_privacy"))):
+        jobs.retry(svc.store, job_id)
+        return {"ok": True}
 
     @app.get("/api/notifications")
     def notifications(user: dict[str, Any] = Depends(need("view_timeline"))):
@@ -765,4 +946,5 @@ def create_app(service: ComemService | None = None) -> FastAPI:
         return page("login.html")
 
     return app
+
 

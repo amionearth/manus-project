@@ -70,6 +70,13 @@ def background_paused() -> bool:
 
 def enqueue(store: Store, job_type: str, payload: dict[str, Any], priority: int,
             *, idempotency_key: str | None = None, max_attempts: int = 3) -> str:
+    return enqueue_later(store, job_type, payload, priority, idempotency_key=idempotency_key,
+                         max_attempts=max_attempts, run_after=None)
+
+
+def enqueue_later(store: Store, job_type: str, payload: dict[str, Any], priority: int,
+                  *, idempotency_key: str | None = None, max_attempts: int = 3,
+                  run_after: str | None = None) -> str:
     if idempotency_key:
         row = store.one("SELECT job_id FROM jobs WHERE idempotency_key=?", (idempotency_key,))
         if row:
@@ -79,9 +86,9 @@ def enqueue(store: Store, job_type: str, payload: dict[str, Any], priority: int,
     try:
         store.execute(
             "INSERT INTO jobs(job_id, job_type, priority, payload_json, status, max_attempts,"
-            " idempotency_key, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            " idempotency_key, created_at, updated_at, run_after) VALUES (?,?,?,?,?,?,?,?,?,?)",
             (job_id, job_type, priority, json.dumps(payload, ensure_ascii=False), "queued",
-             max_attempts, idempotency_key, now, now),
+             max_attempts, idempotency_key, now, now, run_after),
         )
     except Exception:
         # lost a race on the idempotency key: return the winner
@@ -99,8 +106,9 @@ def claim_next(store: Store, worker: str, lease_seconds: int = 120,
     with store.transaction():
         rows = store.query(
             "SELECT * FROM jobs WHERE status='queued' AND priority<=?"
+            " AND (run_after IS NULL OR run_after<=?)"
             " ORDER BY priority ASC, created_at ASC LIMIT 1",
-            (allowed_max_priority,),
+            (allowed_max_priority, now_s),
         )
         if not rows:
             return None
@@ -163,6 +171,12 @@ def resume(store: Store, job_id: str) -> None:
 
 def cancel(store: Store, job_id: str) -> None:
     store.execute("UPDATE jobs SET status='cancelled', updated_at=? WHERE job_id=? AND status IN ('queued','paused')",
+                  (iso(utc_now()), job_id))
+
+
+def retry(store: Store, job_id: str) -> None:
+    store.execute("UPDATE jobs SET status='queued', attempts=0, error=NULL, lease_until=NULL,"
+                  " updated_at=? WHERE job_id=? AND status IN ('failed','cancelled')",
                   (iso(utc_now()), job_id))
 
 

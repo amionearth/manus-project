@@ -370,6 +370,30 @@ CREATE TABLE IF NOT EXISTS invites (
 CREATE INDEX IF NOT EXISTS idx_invites_token ON invites(token);
 """
 
+SCHEMA_V6 = r"""
+-- overnight processing: a job can wait for its window before it runs
+ALTER TABLE jobs ADD COLUMN run_after TEXT;
+CREATE INDEX IF NOT EXISTS idx_jobs_run_after ON jobs(status, run_after);
+"""
+
+SCHEMA_V7 = r"""
+-- voice review: keep the diarization speaker key so a label can be corrected per voice cluster
+ALTER TABLE utterances ADD COLUMN speaker_key TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS idx_utterances_speaker ON utterances(source_id, speaker_key);
+-- every human correction is recorded so it survives restarts and can be audited
+CREATE TABLE IF NOT EXISTS speaker_corrections (
+    correction_id TEXT PRIMARY KEY,
+    source_id TEXT NOT NULL,
+    speaker_key TEXT NOT NULL,
+    person_id TEXT,
+    name TEXT NOT NULL,
+    old_label TEXT NOT NULL DEFAULT '',
+    corrected_by TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_speaker_corrections ON speaker_corrections(source_id, speaker_key);
+"""
+
 
 class Store:
     """Thread-safe SQLite access with short transactions."""
@@ -413,6 +437,16 @@ class Store:
                 self.conn.executescript(SCHEMA_V5)
                 self.conn.execute(
                     "INSERT INTO schema_migrations(version, applied_at) VALUES (5, ?)", (iso(utc_now()),)
+                )
+            if (row["v"] or 0) < 6:
+                self.conn.executescript(SCHEMA_V6)
+                self.conn.execute(
+                    "INSERT INTO schema_migrations(version, applied_at) VALUES (6, ?)", (iso(utc_now()),)
+                )
+            if (row["v"] or 0) < 7:
+                self.conn.executescript(SCHEMA_V7)
+                self.conn.execute(
+                    "INSERT INTO schema_migrations(version, applied_at) VALUES (7, ?)", (iso(utc_now()),)
                 )
 
     def close(self) -> None:

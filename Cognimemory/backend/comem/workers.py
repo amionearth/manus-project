@@ -7,7 +7,7 @@ import time
 import traceback
 from typing import Any, Callable
 
-from . import jobs
+from . import jobs, person_folders
 from .adapters.face import FaceAdapter
 from .adapters.memory import MemoryAdapter
 from .adapters.voice import VoiceAdapter
@@ -40,6 +40,7 @@ class WorkerPool:
             "face.process": self._face_process,
             "memory.background": self._memory_background,
             "memory.index": self._memory_background,
+            "people.sync": self._people_sync,
         }
 
     # -- lifecycle -------------------------------------------------------
@@ -164,10 +165,12 @@ class WorkerPool:
                 utt_id = new_id("utterance")
                 self.store.execute(
                     "INSERT INTO utterances(utterance_id, event_id, source_id, person_id, display_label,"
-                    " speaker_status, text, start_s, end_s, confidence) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    " speaker_status, text, start_s, end_s, confidence, speaker_key)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     (utt_id, event_id, source_id, person_id, utt.get("display_label", ""),
                      speaker.get("status", "unknown"), utt.get("text", ""), utt.get("start"),
-                     utt.get("end"), float(utt.get("label_confidence") or 0.0)))
+                     utt.get("end"), float(utt.get("label_confidence") or 0.0),
+                     speaker.get("speaker_key", "")))
                 memory_utterances.append({
                     "utterance_id": utt_id,
                     "person_id": person_id,
@@ -255,17 +258,17 @@ class WorkerPool:
                 if person_id is None:
                     person_id = self._candidate_person(face.get("name") or "", face.get("relation") or "")
                     self.registry.link(person_id, "face", external, external_label=face.get("name") or "",
-                                       confidence=float(face.get("confidence") or 0.0), status="candidate")
+                                       confidence=float(face.get("match_score") or face.get("confidence") or 0.0), status="candidate")
                 if event_id:
                     self.store.execute(
                         "INSERT OR IGNORE INTO event_people(event_id, person_id, status, confidence, source_id)"
                         " VALUES (?,?,?,?,?)",
-                        (event_id, person_id, "identified", float(face.get("confidence") or 0.0), source_id))
+                        (event_id, person_id, "identified", float(face.get("match_score") or face.get("confidence") or 0.0), source_id))
             self.store.execute(
                 "INSERT INTO face_sightings(sighting_id, source_id, event_id, person_id, external_id,"
                 " status, confidence, bbox_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
                 (new_id("face"), source_id, event_id, person_id, external, face.get("status", "unknown"),
-                 float(face.get("confidence") or 0.0), json.dumps(face.get("bbox") or []), iso(utc_now())))
+                 float(face.get("match_score") or face.get("confidence") or 0.0), json.dumps(face.get("bbox") or []), iso(utc_now())))
         try:
             self.memory.ingest_face({
                 "source_id": source_id,
@@ -286,3 +289,7 @@ class WorkerPool:
 
     def _memory_background(self, payload: dict[str, Any], checkpoint: dict[str, Any]) -> dict[str, Any]:
         return self.memory.run_background(budget_seconds=2.0)
+
+    def _people_sync(self, payload: dict[str, Any], checkpoint: dict[str, Any]) -> dict[str, Any]:
+        return person_folders.sync_all(self.cfg, self.store)
+

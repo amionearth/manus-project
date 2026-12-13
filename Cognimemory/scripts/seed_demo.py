@@ -9,6 +9,7 @@ Usage: python scripts/seed_demo.py [--reset]
 from __future__ import annotations
 
 import hashlib
+import shutil
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -88,27 +89,24 @@ MESSAGES = [
 ]
 
 PHOTOS = [
-    ("photo_anu", "ev_visit_anu", "Mangoes on the kitchen table", (240, 200, 140)),
-    ("photo_function", "ev_function_plan", "Family function invitation", (200, 220, 240)),
-    ("photo_market", "ev_market", "Vegetables from the market", (200, 230, 200)),
-    ("photo_garden", "ev_meera_garden", "The garden and the new fence", (190, 210, 180)),
-    ("photo_appointment", "ev_appointment", "Clinic appointment card", (235, 225, 210)),
+    ("photo_anu", "ev_visit_anu", "Mangoes on the kitchen table", "mangoes.jpg"),
+    ("photo_function", "ev_function_plan", "Family function invitation", "function_invite.jpg"),
+    ("photo_market", "ev_market", "Vegetables from the market", "market_vegetables.jpg"),
+    ("photo_garden", "ev_meera_garden", "The garden and the new fence", "garden_fence.jpg"),
+    ("photo_appointment", "ev_appointment", "Clinic appointment card", "clinic_card.jpg"),
 ]
 
 
-def _placeholder_image(path: Path, title: str, colour: tuple[int, int, int]) -> None:
-    try:
-        from PIL import Image, ImageDraw
-    except ImportError:  # pragma: no cover - PIL ships with the voice env
-        path.write_bytes(b"")
-        return
-    img = Image.new("RGB", (800, 600), colour)
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([30, 30, 770, 570], outline=(90, 90, 90), width=4)
-    draw.text((60, 60), "DEMO PHOTO — fictional", fill=(40, 40, 40))
-    draw.text((60, 280), title, fill=(20, 20, 20))
+DEMO_PHOTO_DIR = ROOT / "assets" / "demo_photos"
+
+
+def _demo_photo(source: Path, path: Path) -> bool:
+    """Copy a real demo photo. Missing assets are skipped, never faked."""
+    if not source.is_file():
+        return False
     path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(path, "JPEG", quality=88)
+    shutil.copyfile(source, path)
+    return True
 
 
 def main(reset: bool = False) -> None:
@@ -170,11 +168,20 @@ def main(reset: bool = False) -> None:
                      float(i * 5), float(i * 5 + 4)))
 
         media_root = cfg.media_root
-        for source_key, event_id, caption, colour in PHOTOS:
+        # stale records: a demo photo whose file disappeared is removed, not shown broken
+        for row in store.query("SELECT source_id, media_path FROM captures WHERE source_id LIKE 'demo_photo_%'"):
+            if row["media_path"] and not (media_root / row["media_path"]).is_file():
+                conn.execute("DELETE FROM event_sources WHERE source_id=?", (row["source_id"],))
+                conn.execute("DELETE FROM captures WHERE source_id=?", (row["source_id"],))
+        for source_key, event_id, caption, filename in PHOTOS:
             source_id = f"demo_photo_{source_key}"
             rel = f"demo/{source_key}.jpg"
             path = media_root / rel
-            _placeholder_image(path, caption, colour)
+            if not _demo_photo(DEMO_PHOTO_DIR / filename, path):
+                conn.execute("DELETE FROM event_sources WHERE source_id=?", (source_id,))
+                conn.execute("DELETE FROM captures WHERE source_id=?", (source_id,))
+                print(f"demo photo skipped (missing asset): {filename}")
+                continue
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             captured = store.one("SELECT occurred_at FROM events WHERE event_id=?", (event_id,))
             conn.execute(

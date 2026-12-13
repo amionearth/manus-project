@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, jobs
+from . import nightly
 from .adapters.face import FaceAdapter
 from .adapters.memory import MemoryAdapter
 from .adapters.voice import VoiceAdapter
@@ -47,6 +48,17 @@ class ComemService:
         if start_background:
             self.pool.start()
             self.reminders.start()
+            self._queue_nightly_sync()
+
+    def _queue_nightly_sync(self) -> None:
+        """Keep the per-person folders current; after a restart the job is queued again."""
+        try:
+            run_after = nightly.run_after_for_new_media(self.cfg, self.store)
+            jobs.enqueue_later(self.store, "people.sync", {}, jobs.P6_CONSOLIDATION,
+                               idempotency_key=f"people-sync:{utc_now().strftime('%Y-%m-%d')}",
+                               run_after=run_after)
+        except Exception:
+            pass
 
     # -- lifecycle -------------------------------------------------------
     def stop(self) -> None:
