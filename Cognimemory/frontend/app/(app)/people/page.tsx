@@ -1,9 +1,51 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserPlus, Users } from "lucide-react";
+import { Check, Copy, Link2, UserPlus, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api, type Person } from "@/lib/api";
 import { Badge, Card, EmptyState, ErrorNote, PageHeader, Spinner } from "@/components/ui";
+
+function AccessLink({ username, disabled }: { username: string; disabled?: boolean }) {
+  const [origin, setOrigin] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setOrigin(window.location.origin), []);
+  const href = `${origin || ""}/login?user=${encodeURIComponent(username)}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(href);
+    } catch {
+      window.prompt("Copy this link", href);
+      return;
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div className="mt-2 rounded-lg bg-paper px-2.5 py-2">
+      <p className="flex items-center gap-1 text-[13px] font-medium uppercase tracking-wide text-teal">
+        <Link2 size={13} /> Sign-in link
+        {disabled ? <span className="ml-1 normal-case text-[#7a4d0c]">(account disabled)</span> : null}
+      </p>
+      <div className="mt-1 flex items-center gap-2">
+        <a href={href} className="break-all text-[13px] leading-snug text-teal underline" title={href}>
+          {href}
+        </a>
+        <button
+          type="button"
+          onClick={copy}
+          className="btn !min-h-8 shrink-0 self-start !px-2 !py-1 text-[13px]"
+          aria-label={`Copy sign-in link for ${username}`}
+        >
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function PeoplePage() {
   const qc = useQueryClient();
@@ -69,12 +111,19 @@ export default function PeoplePage() {
               <div key={p.person_id} className="rounded-xl border border-line p-4">
                 <p className="text-lg font-semibold">{p.display_name ?? p.name ?? "Unnamed"}</p>
                 <p className="muted">{p.relation || "Relationship not recorded"}</p>
+                {p.account ? (
+                  <AccessLink username={p.account.username} disabled={p.account.disabled} />
+                ) : null}
                 <p className="muted mt-2">{p.encounter_count ?? 0} encounters</p>
                 <button className="btn mt-3 !min-h-10 !py-2" onClick={() => askName(p)}>Edit name</button>
               </div>
             ))}
           </div>
         )}
+        <p className="muted mt-4">
+          A sign-in link opens this app with that person&apos;s username already filled in. Each person still
+          needs their own password, and the link only works on a computer that can reach this app.
+        </p>
       </Card>
     </>
   );

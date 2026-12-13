@@ -9,8 +9,14 @@ import { api } from "@/lib/api";
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("user")?.trim().toLowerCase() ?? "";
+  });
   const [displayName, setDisplayName] = useState("");
+  const [fromLink] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("user"),
+  );
   const [password, setPassword] = useState("");
   const login = useMutation({
     mutationFn: () =>
@@ -57,6 +63,11 @@ export default function LoginPage() {
             }}
           >
             <h1 className="text-2xl">{mode === "login" ? "Welcome back" : "Create a family account"}</h1>
+            {fromLink && mode === "login" ? (
+              <p className="rounded-xl bg-paper p-3 text-[15px]">
+                Your username is filled in from your link — just type your password.
+              </p>
+            ) : null}
             {mode === "register" ? (
               <label className="block">
                 <span className="mb-1 block text-[15px] font-medium">Your name</span>

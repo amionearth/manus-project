@@ -47,6 +47,12 @@ export type Person = {
   encounter_count?: number;
   last_seen_utc?: string | null;
   links?: unknown[];
+  account?: {
+    username: string;
+    role: string;
+    display_name?: string | null;
+    disabled?: boolean;
+  } | null;
 };
 
 export type EventItem = {

@@ -341,7 +341,16 @@ def create_app(service: ComemService | None = None) -> FastAPI:
 
     @app.get("/api/people")
     def people(include_unknown: bool = True, user: dict[str, Any] = Depends(need("view_timeline"))):
-        return svc.registry.list_people(include_unknown=include_unknown)
+        rows = svc.registry.list_people(include_unknown=include_unknown)
+        accounts = {r["person_id"]: dict(r) for r in svc.store.query(
+            "SELECT person_id, username, display_name, role, disabled FROM family_users"
+            " WHERE person_id IS NOT NULL ORDER BY role, username")}
+        for row in rows:
+            acct = accounts.get(row["person_id"])
+            row["account"] = ({"username": acct["username"], "role": acct["role"],
+                               "display_name": acct["display_name"], "disabled": bool(acct["disabled"])}
+                              if acct else None)
+        return rows
 
     @app.get("/api/people/{person_id}")
     def person(person_id: str, user: dict[str, Any] = Depends(need("view_timeline"))):

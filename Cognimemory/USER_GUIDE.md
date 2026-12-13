@@ -89,6 +89,18 @@ A photo of each person helps a lot, because faces are easier to recognise than n
 Do this once for each person, then give them their username and password. Their name will
 appear on the messages they send.
 
+### The sign-in link next to each name
+
+Open **People** and you will see a small **Sign-in link** under the name of everyone who has
+their own account, for example `http://localhost:3000/login?user=anu`.
+
+- Press **Copy** to copy the link, then send it to that person however you like.
+- When they open it, the app already knows their username — they only type their password.
+- The link does not contain a password, so it is safe to send. Never send the password in the
+  same message as the link.
+- The link only works on a computer that can reach your Cognimemory app: the same computer, or
+  another device on the same Wi-Fi.
+
 ---
 
 ## 5. Fill it with memories
