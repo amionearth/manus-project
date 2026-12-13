@@ -132,6 +132,36 @@ photo or recording is always there.
 The patient sees the reminder on their home screen. When it is done, a family member ticks it
 off in **Tasks & Reminders**.
 
+### Ask it to remind you
+
+You do not have to fill in the form. Simply talk or type to the assistant:
+
+- *"Remind me to meet my son tomorrow."*
+- *"Remind me to take my medicine at 8 pm."*
+- *"Remind me to call Rahul in two hours."*
+- *"Remind me every morning to take my medicine."*
+
+If you did not say a time, it asks *"What time should I remind you?"* — answer with the time
+(*"10 AM"*), or say *"all day"*. It never guesses a time. The reminder is saved straight away
+and appears in **Tasks & Reminders** like any other.
+
+It also understands *"What reminders do I have tomorrow?"*, *"Move my appointment reminder to
+Friday at 5 pm"*, *"Snooze that for 10 minutes"*, *"Mark it done"* and *"Cancel my reminder about
+the family meeting"*.
+
+When a reminder is due, a small message appears in the app (and on Windows if notifications are
+allowed). Tick it off when it is done.
+
+### Your conversation follows you
+
+The conversation with the assistant is saved on this computer. You can open **People**,
+**Photos** or any other page and come back — the same conversation is still there, exactly where
+you left it, even after closing and reopening the app. A small round button in the bottom-right
+corner lets you talk to the assistant from any page.
+
+Under **Conversations** on the Ask Memory page you can open an earlier conversation, rename it,
+or delete it. **New conversation** starts a fresh one and never deletes the old ones.
+
 ---
 
 ## 7. Using it with the patient
@@ -163,6 +193,9 @@ Sign in with your own account. The menu on the left gives you:
 | Tasks & Reminders | Medicines, appointments, daily routines |
 | Family Messages | Send messages to the patient and read replies |
 | Daily Memory Book | A day's summary to read together |
+
+The assistant keeps the same conversation as you move between these pages, so you can look at a
+photo and then ask about it without starting again.
 
 ### Asking a question
 

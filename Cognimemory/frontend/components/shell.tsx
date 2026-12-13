@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell, BookHeart, Camera, Ear, HeartHandshake, Images, LayoutDashboard, ListChecks,
+  BookHeart, Camera, Ear, HeartHandshake, Images, LayoutDashboard, ListChecks,
   Menu, MessageCircle, Search, Settings, Sparkles, Users, Wifi, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -11,6 +11,7 @@ import { useState } from "react";
 import { api, type User } from "@/lib/api";
 import { useLiveUpdates } from "@/components/live";
 import { AssistantDock } from "@/components/conversation";
+import { NotificationBell } from "@/components/notifications";
 
 const DEMO_USERS = ["lakshmi", "anu", "rahul", "meera"];
 
@@ -95,9 +96,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               title="Local AI status">
               <Wifi size={15} /> {health.isLoading ? "Checking AI…" : aiOnline ? "Local AI ready" : "AI offline"}
             </span>
-            <Link href="/family" className="btn !min-h-11 !px-3" aria-label="Notifications">
-              <Bell size={19} />
-            </Link>
+            <NotificationBell />
             <Link href="/settings" className="btn !min-h-11 !px-3">
               <HeartHandshake size={19} />
               <span className="hidden md:inline">{me.data?.display_name ?? me.data?.username ?? "Sign in"}</span>
