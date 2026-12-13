@@ -42,11 +42,11 @@ def ensure_person(cfg: Config, store: Store, person_id: str) -> dict[str, Any]:
         " FROM face_sightings s LEFT JOIN captures c ON c.source_id=s.source_id"
         " WHERE s.person_id=? ORDER BY s.created_at DESC LIMIT 500", (person_id,))]
     utterances = [dict(r) for r in store.query(
-        "SELECT u.utterance_id, u.event_id, u.text, u.start_s, u.end_s, u.created_at,"
+        "SELECT u.utterance_id, u.event_id, u.text, u.start_s, u.end_s,"
         " c.source_id, c.media_path FROM utterances u"
         " LEFT JOIN event_sources es ON es.event_id=u.event_id"
         " LEFT JOIN captures c ON c.source_id=es.source_id"
-        " WHERE u.person_id=? ORDER BY u.created_at DESC LIMIT 500", (person_id,))]
+        " WHERE u.person_id=? ORDER BY u.start_s DESC LIMIT 500", (person_id,))]
     events = [dict(r) for r in store.query(
         "SELECT e.event_id, e.occurred_at, e.title, e.summary FROM event_people ep"
         " JOIN events e ON e.event_id=ep.event_id WHERE ep.person_id=?"
