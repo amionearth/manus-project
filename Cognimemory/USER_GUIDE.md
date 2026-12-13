@@ -47,15 +47,23 @@ installation. Change that password to something you will remember in **Privacy &
 The app comes with a pretend family so you can look around without breaking anything. On the
 sign-in page, press one of these buttons:
 
-| Button | You see the app as |
-|---|---|
-| Lakshmi (patient) | the person being cared for |
-| Anu (daughter) | a family member |
-| Rahul (son) | a family member |
-| Meera (caregiver) | the caregiver |
+> ### Demo login
+>
+> **Username:** `lakshmi` &nbsp;&nbsp;&nbsp; **Password:** `Demo1234!`
+>
+> The same password works for all four demo accounts:
+>
+> | Username | Signs you in as | Button on the sign-in page |
+> |---|---|---|
+> | `lakshmi` | the patient, Lakshmi Menon | Lakshmi (patient) |
+> | `anu` | the daughter | Anu (daughter) |
+> | `rahul` | the son | Rahul (son) |
+> | `meera` | the caregiver | Meera (caregiver) |
+>
+> You do not have to type anything: pressing one of those four buttons fills in the password
+> and signs you in straight away.
 
-The password for all four is **Demo1234!**. A yellow banner reminds you that these people are
-not real.
+A yellow **Demo household** banner reminds you that these people are not real.
 
 When you are ready to start for real, sign in as **admin**, open **Privacy & Settings** and
 press **Reset demo data**. The pretend family is rebuilt from scratch, and anything you added
