@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>COMEM - family</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand"><span class="dot"></span> COMEM Family</div>
+      <a class="nav-item" href="/">Caregiver dashboard</a>
+      <div class="foot"><div id="who" class="meta"></div><a href="#" id="logout">Sign out</a></div>
+    </aside>
+    <main class="main">
+      <h1>Family conversation</h1>
+      <p class="sub">Messages from family are stored as evidence and shared with the assistant. They are never attributed to the patient.</p>
+      <div class="grid two">
+        <section class="card stack">
+          <div id="thread" class="list" style="max-height:460px;overflow:auto"></div>
+          <textarea id="msg" placeholder="Write a message..."></textarea>
+          <button class="btn primary" id="send-msg">Send</button>
+        </section>
+        <section class="card stack">
+          <h2>Name an unknown person</h2>
+          <div id="unknowns" class="list"></div>
+          <div class="row">
+            <input id="new-name" placeholder="Name" />
+            <input id="new-relation" placeholder="Relation (e.g. son)" />
+            <button class="btn" id="save-name">Save</button>
+          </div>
+          <div class="muted" id="name-state"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+<script src="/static/app.js"></script>
+<script>COMEM.family();</script>
+</body>
+</html>

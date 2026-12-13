@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comem/memory.answer.completed/1.0",
+  "title": "memory.answer.completed",
+  "type": "object",
+  "required": ["schema_version", "answer_id", "question", "abstained", "spoken_answer", "caregiver_answer", "claims", "citations", "created_at"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "answer_id": {"type": "string"},
+    "question": {"type": "string"},
+    "abstained": {"type": "boolean"},
+    "spoken_answer": {"type": "string"},
+    "caregiver_answer": {"type": "string"},
+    "claims": {"type": "array", "items": {"type": "object"}},
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {"enum": ["event", "source", "utterance", "memory_event", "person", "task", "message"]},
+          "id": {"type": "string"},
+          "label": {"type": "string"}
+        }
+      }
+    },
+    "created_at": {"type": "string"},
+    "evidence_class": {"enum": ["observed", "said", "inferred", "family_confirmed", "system_event"]}
+  }
+}

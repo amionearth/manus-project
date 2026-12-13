@@ -1,0 +1,282 @@
+?<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect this phone · Cognimemory</title>
+<style>
+  :root { --navy:#1D3142; --teal:#176B67; --paper:#F7F6F1; --amber:#E6A94E; --coral:#C96C58; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--paper); color: var(--navy); font-size:18px; }
+  header { display:flex; align-items:center; gap:14px; padding:20px; background:#fff;
+           border-bottom:1px solid #e6e3da; }
+  .logo { width:52px; height:52px; border-radius:14px; background:var(--teal); color:#fff;
+          display:grid; place-items:center; font-size:26px; }
+  h1 { font-size:22px; margin:0; }
+  .muted { color:#5b6b78; font-size:15px; margin:2px 0 0; }
+  main { padding:20px; max-width:620px; margin:0 auto; }
+  .card { background:#fff; border:1px solid #e6e3da; border-radius:18px; padding:20px; margin-bottom:18px; }
+  .btn { width:100%; min-height:64px; border:0; border-radius:16px; background:var(--teal); color:#fff;
+         font-size:20px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .btn.secondary { background:#fff; color:var(--navy); border:2px solid #cfd8d6; }
+  .btn.danger { background:var(--coral); }
+  .btn:disabled { opacity:.55; }
+  .big { font-size:28px; font-weight:700; margin:0 0 6px; }
+  .status { display:flex; align-items:center; gap:10px; font-size:16px; }
+  .dot { width:12px; height:12px; border-radius:50%; background:#b9c3c1; }
+  .dot.ok { background:#2e9e6b; } .dot.wait { background:var(--amber); } .dot.bad { background:var(--coral); }
+  video { width:100%; border-radius:16px; background:#000; aspect-ratio:4/3; object-fit:cover; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .log { font-size:14px; color:#5b6b78; min-height:22px; }
+  .pill { display:inline-block; padding:4px 10px; border-radius:999px; background:#e8f3f1; color:var(--teal);
+          font-size:14px; font-weight:600; }
+  .hidden { display:none !important; }
+  .thumb { width:100%; border-radius:12px; margin-top:12px; }
+  progress { width:100%; height:10px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">♥</span>
+  <div><h1>Cognimemory</h1><p class="muted">Connect this phone to the computer</p></div>
+</header>
+<main>
+  <!-- Step 1: confirm -->
+  <section id="confirmStep" class="card hidden">
+    <p class="big">Connect this phone?</p>
+    <p class="muted">You are connecting to <b id="hostName">the computer</b>. It will be able to receive photos and voice notes you send from this page.</p>
+    <p class="status"><span class="dot wait"></span><span id="confirmState">Checking pairing code…</span></p>
+    <button id="confirmBtn" class="btn" disabled>Pair this phone</button>
+  </section>
+
+  <!-- Step 2: waiting for approval -->
+  <section id="waitStep" class="card hidden">
+    <p class="big">Almost done</p>
+    <p class="muted">Look at the computer and press <b>Approve</b> on the Cognimemory screen.</p>
+    <p class="status"><span class="dot wait"></span><span id="waitState">Waiting for approval…</span></p>
+  </section>
+
+  <!-- Step 3: paired / capture -->
+  <section id="captureStep" class="hidden">
+    <div class="card">
+      <p class="big">Paired ✓</p>
+      <p class="status"><span class="dot ok"></span><span id="connState">Ready</span></p>
+      <p class="muted" id="lastSync">No uploads yet.</p>
+    </div>
+    <div class="card">
+      <video id="preview" playsinline muted autoplay></video>
+      <div class="grid" style="margin-top:14px">
+        <button id="photoBtn" class="btn">📷 Photo</button>
+        <button id="voiceBtn" class="btn secondary">🎙 Hold to talk</button>
+      </div>
+      <progress id="progress" value="0" max="100" class="hidden"></progress>
+      <p class="log" id="log"></p>
+      <p class="muted">Photos are taken from the camera. Hold “Hold to talk” to record a voice note, release to send.</p>
+    </div>
+    <div class="card">
+      <button id="disconnectBtn" class="btn danger">Disconnect this phone</button>
+    </div>
+  </section>
+
+  <!-- Error -->
+  <section id="errorStep" class="card hidden">
+    <p class="big">Can't connect</p>
+    <p id="errorText" class="muted"></p>
+    <button class="btn secondary" onclick="location.reload()">Try again</button>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.hash.slice(1));
+  const token = params.get("t") || "";
+  const store = {
+    get() { return sessionStorage.getItem("comem_device") || localStorage.getItem("comem_device"); },
+    set(v, remember) { sessionStorage.setItem("comem_device", v); if (remember) localStorage.setItem("comem_device", v); },
+    clear() { sessionStorage.removeItem("comem_device"); localStorage.removeItem("comem_device"); },
+  };
+  const saved = store.get();
+  let device = null; try { device = saved ? JSON.parse(saved) : null; } catch (e) { device = null; }
+
+  function show(id) {
+    ["confirmStep","waitStep","captureStep","errorStep"].forEach((s) => $(s).classList.add("hidden"));
+    $(id).classList.remove("hidden");
+  }
+  function fail(msg) { $("errorText").textContent = msg; show("errorStep"); }
+  function platform() {
+    return navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 60);
+  }
+  function defaultName() {
+    const ua = navigator.userAgent;
+    if (/iPhone/.test(ua)) return "iPhone";
+    if (/iPad/.test(ua)) return "iPad";
+    if (/Android/.test(ua)) return "Android phone";
+    return "Phone";
+  }
+  async function post(url, body, headers) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(headers||{}) },
+                                   body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
+    return data;
+  }
+
+  // ---- pairing flow ---------------------------------------------------
+  async function startPairing() {
+    if (!token) { fail("This link has no pairing code. Ask the caregiver to show a new QR code."); return; }
+    show("confirmStep");
+    $("confirmState").textContent = "Checking pairing code…";
+    try {
+      const claim = await post("/api/pairing/claim", { token, name: defaultName(), platform: platform() });
+      $("hostName").textContent = claim.host_name || "the computer";
+      $("confirmState").textContent = "Code is valid. Expires " + new Date(claim.expires_at).toLocaleTimeString() + ".";
+      $("confirmBtn").disabled = false;
+      $("confirmBtn").onclick = () => waitForApproval(claim);
+    } catch (err) { fail(err.message); }
+  }
+
+  async function waitForApproval(claim) {
+    show("waitStep");
+    sessionStorage.setItem("comem_claim", JSON.stringify(claim));
+    for (;;) {
+      try {
+        const res = await fetch(`/api/pairing/sessions/${claim.session_id}/result?claim=${encodeURIComponent(claim.claim_secret)}`);
+        const data = await res.json();
+        if (data.status === "paired") {
+          const cred = { device_id: data.device_id, token: data.device_token, name: data.name };
+          store.set(JSON.stringify(cred), true);
+          sessionStorage.removeItem("comem_claim");
+          startCapture(cred);
+          return;
+        }
+        if (["expired","cancelled","failed"].includes(data.status)) {
+          fail(data.status === "expired" ? "The pairing code expired. Ask the caregiver to show a new one." :
+               "Pairing was cancelled on the computer.");
+          return;
+        }
+        $("waitState").textContent = data.status === "approved" ? "Approved — finishing…" : "Waiting for approval…";
+      } catch (err) { $("waitState").textContent = "Reconnecting…"; }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+
+  // ---- capture --------------------------------------------------------
+  let stream = null, recorder = null, chunks = [], recording = false;
+
+  async function openCamera() {
+    if (stream) return stream;
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
+    $("preview").srcObject = stream;
+    return stream;
+  }
+
+  function upload(blob, modality, filename) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/capture");
+      xhr.setRequestHeader("Authorization", "Device " + device.token);
+      const form = new FormData();
+      form.append("file", blob, filename);
+      form.append("modality", modality);
+      form.append("captured_at", new Date().toISOString());
+      form.append("device_id", device.device_id);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          $("progress").classList.remove("hidden");
+          $("progress").value = Math.round((e.loaded / e.total) * 100);
+        }
+      };
+      xhr.onload = () => {
+        $("progress").classList.add("hidden");
+        if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText));
+        else if (xhr.status === 401) { store.clear(); fail("This phone was disconnected. Ask for a new pairing code."); reject(new Error("unauthorized")); }
+        else reject(new Error("Upload failed (" + xhr.status + ")"));
+      };
+      xhr.onerror = () => reject(new Error("Network error — is the computer reachable?"));
+      xhr.send(form);
+    });
+  }
+
+  function log(text) { $("log").textContent = text; }
+
+  async function takePhoto() {
+    try {
+      await openCamera();
+      const video = $("preview");
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 960;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.9));
+      log("Uploading photo…");
+      const env = await upload(blob, "photo", "phone.jpg");
+      $("lastSync").textContent = "Last photo sent " + new Date().toLocaleTimeString() + " · " + env.source_id;
+      log("Photo saved ✓");
+    } catch (err) { log("Photo failed: " + err.message); }
+  }
+
+  function pickMime() {
+    const options = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/mpeg"];
+    return options.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+  }
+
+  async function startRecording() {
+    if (recording) return;
+    try {
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = pickMime();
+      recorder = new MediaRecorder(mic, mime ? { mimeType: mime } : undefined);
+      chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      recorder.onstop = async () => {
+        mic.getTracks().forEach((t) => t.stop());
+        const type = recorder.mimeType || mime || "audio/webm";
+        const blob = new Blob(chunks, { type });
+        const ext = type.includes("mp4") ? "m4a" : type.includes("mpeg") ? "mp3" : "webm";
+        log("Uploading voice note…");
+        try {
+          const env = await upload(blob, "audio", "phone." + ext);
+          $("lastSync").textContent = "Last voice note sent " + new Date().toLocaleTimeString() + " · " + env.source_id;
+          log("Voice note saved ✓");
+        } catch (err) { log("Voice note failed: " + err.message); }
+      };
+      recorder.start();
+      recording = true;
+      $("voiceBtn").textContent = "● Recording… release to send";
+    } catch (err) { log("Microphone failed: " + err.message); }
+  }
+
+  function stopRecording() {
+    if (recorder && recording) { recorder.stop(); recording = false; $("voiceBtn").textContent = "🎙 Hold to talk"; }
+  }
+
+  async function startCapture(cred) {
+    device = cred;  // upload() reads the token from here
+    show("captureStep");
+    $("connState").textContent = "Paired as " + cred.name;
+    try { await openCamera(); } catch (err) { log("Camera not available: " + err.message); }
+    $("photoBtn").onclick = takePhoto;
+    const voice = $("voiceBtn");
+    ["pointerdown", "touchstart"].forEach((ev) => voice.addEventListener(ev, (e) => { e.preventDefault(); startRecording(); }));
+    ["pointerup", "pointerleave", "touchend", "touchcancel"].forEach((ev) => voice.addEventListener(ev, (e) => { e.preventDefault(); stopRecording(); }));
+    $("disconnectBtn").onclick = async () => {
+      store.clear();
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      
+      location.reload();
+    };
+  }
+
+  // boot
+  if (device && device.token) {
+    startCapture(device);
+  } else {
+    startPairing();
+  }
+})();
+</script>
+</body>
+</html>
+

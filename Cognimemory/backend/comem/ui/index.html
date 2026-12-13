@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>COMEM</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" id="rail">
+    <div class="brand"><span class="dot"></span> COMEM</div>
+    <button class="nav-item active" data-page="overview">Overview</button>
+    <button class="nav-item" data-page="assistant">Live Assistant</button>
+    <button class="nav-item" data-page="timeline">Memory Timeline</button>
+    <button class="nav-item" data-page="people">People</button>
+    <button class="nav-item" data-page="photos">Photos</button>
+    <button class="nav-item" data-page="audio">Audio</button>
+    <button class="nav-item" data-page="tasks">Tasks &amp; Reminders</button>
+    <button class="nav-item" data-page="family">Family</button>
+    <button class="nav-item" data-page="devices">Device &amp; Models</button>
+    <button class="nav-item" data-page="settings">Privacy &amp; Settings</button>
+    <div class="foot">
+      <div id="who" class="meta"></div>
+      <a href="#" id="logout">Sign out</a>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="muted" style="font-size:12px" id="today"></div>
+      </div>
+      <div class="spacer"></div>
+      <span class="pill" id="status-local">Local processing</span>
+      <span class="pill" id="status-jobs">Background: -</span>
+      <a class="btn" href="/patient">Patient mode</a>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>COMEM.caregiver();</script>
+</body>
+</html>

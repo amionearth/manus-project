@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comem/capture.created/1.0",
+  "title": "capture.created",
+  "type": "object",
+  "required": ["schema_version", "source_id", "capture_id", "modality", "captured_at", "received_at", "timezone", "device_id", "consent_context", "metadata"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source_id": {"type": "string", "minLength": 5},
+    "capture_id": {"type": "string", "minLength": 5},
+    "modality": {"enum": ["audio", "photo", "text", "face", "sound_event", "family_action"]},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "received_at": {"type": "string", "format": "date-time"},
+    "timezone": {"type": "string"},
+    "device_id": {"type": "string"},
+    "media_path": {"type": ["string", "null"]},
+    "sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "consent_context": {"type": ["string", "null"]},
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": false
+}

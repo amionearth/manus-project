@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 #  Cognimemory - project-wide .gitignore
 #  Rule of thumb: code and docs are committed, everything that
 #  is generated, downloaded, private or machine-specific is not.
@@ -87,8 +87,6 @@ ai/**/models/**/*.pth
 
 # ---------- old / archived material kept locally ----------
 Cognimemory/_archive/
-COMEM/
-phone-test-lab/
 *.old
 *.bak
 *~

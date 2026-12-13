@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comem/reminder.created/1.0",
+  "title": "reminder.created",
+  "type": "object",
+  "required": ["schema_version", "task_id", "title", "status", "created_by", "timezone", "created_at"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "task_id": {"type": "string"},
+    "title": {"type": "string"},
+    "due_at_utc": {"type": ["string", "null"]},
+    "due_at_local": {"type": ["string", "null"]},
+    "timezone": {"type": "string"},
+    "status": {"enum": ["needs_scheduling", "pending", "snoozed", "completed", "dismissed", "cancelled"]},
+    "created_by": {"enum": ["auto", "family", "user"]},
+    "source_event_id": {"type": ["string", "null"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "created_at": {"type": "string"}
+  }
+}

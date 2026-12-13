@@ -1,0 +1,617 @@
+"""Local HTTP API. Every personal-data route requires authentication and a role permission."""
+from __future__ import annotations
+
+import mimetypes
+import asyncio
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import jobs
+from .family import AuthError
+from .ids import iso, new_id, utc_now
+from .service import ComemService
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+# The phone capture page lives in <repo>/phone; legacy static pages stay in comem/ui.
+PHONE_DIR = REPO_ROOT / "phone"
+STATIC = PHONE_DIR if (PHONE_DIR / "pair.html").is_file() else Path(__file__).resolve().parent / "ui"
+
+
+class LoginBody(BaseModel):
+    username: str
+    password: str
+
+
+class RegisterBody(BaseModel):
+    username: str
+    password: str
+    display_name: str = ""
+
+
+class PairBody(BaseModel):
+    mode: str = "lan"
+
+
+class ClaimBody(BaseModel):
+    token: str
+    name: str = "Phone"
+    platform: str = ""
+
+
+class RenameBody(BaseModel):
+    name: str
+
+
+class AskBody(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+class ChatBody(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = None
+
+
+class RenameBody(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    relation: str = ""
+
+
+class LinkBody(BaseModel):
+    module: str
+    external_id: str
+    external_label: str = ""
+    confidence: float = 0.5
+    confirmed: bool = False
+
+
+class TaskBody(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    due_local: str | None = None
+    notes: str = ""
+
+
+class AckBody(BaseModel):
+    kind: str = "acknowledged"
+
+
+class SnoozeBody(BaseModel):
+    minutes: int = 10
+
+
+class MessageBody(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = None
+
+
+class UserBody(BaseModel):
+    username: str
+    password: str
+    role: str = "family"
+    display_name: str = ""
+
+
+class ShareBody(BaseModel):
+    target_type: str
+    target_id: str
+    minutes: int = 60
+
+
+def create_app(service: ComemService | None = None) -> FastAPI:
+    svc = service or ComemService()
+    app = FastAPI(title="COMEM", version="0.1.0", docs_url="/api/docs", redoc_url=None)
+    app.state.service = svc
+
+    def token_from(request: Request) -> str | None:
+        auth = request.headers.get("authorization") or ""
+        if auth.lower().startswith("bearer "):
+            return auth[7:].strip()
+        return request.cookies.get("comem_token")
+
+    def current_user(request: Request) -> dict[str, Any]:
+        user = svc.family.authenticate(token_from(request))
+        if not user:
+            raise HTTPException(status_code=401, detail="login required")
+        return user
+
+    def need(permission: str):
+        def dep(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+            try:
+                return svc.family.require(user, permission)
+            except AuthError as exc:
+                friendly = {
+                    "pair_devices": "Only a family member or caregiver can pair a phone.",
+                }.get(permission)
+                raise HTTPException(status_code=403, detail=friendly or str(exc))
+        return dep
+
+    @app.exception_handler(AuthError)
+    async def auth_error(_: Request, exc: AuthError):
+        return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    # -- health & auth ---------------------------------------------------
+    @app.get("/api/health")
+    def health():
+        return svc.health()
+
+    @app.post("/api/auth/login")
+    def login(body: LoginBody, response: Response):
+        try:
+            result = svc.family.login(body.username, body.password)
+        except AuthError as exc:
+            raise HTTPException(status_code=401, detail=str(exc))
+        # Cookie lets <audio>/<img> evidence URLs authenticate without custom headers.
+        hours = int(float(svc.cfg.get("server.session_hours", 12)))
+        response.set_cookie("comem_token", result["token"], httponly=True, samesite="lax",
+                            max_age=hours * 3600)
+        return result
+
+    @app.post("/api/auth/logout")
+    def logout(request: Request, response: Response):
+        token = token_from(request)
+        if token:
+            svc.family.logout(token)
+        response.delete_cookie("comem_token")
+        return {"ok": True}
+
+    @app.post("/api/auth/register")
+    def register(body: RegisterBody, response: Response):
+        if not svc.cfg.get("server.allow_registration", True):
+            raise HTTPException(status_code=403, detail="registration is disabled")
+        try:
+            user = svc.family.create_user(body.username, body.password, "family",
+                                          display_name=body.display_name, actor="self-register")
+        except AuthError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        result = svc.family.login(body.username, body.password)
+        hours = int(float(svc.cfg.get("server.session_hours", 12)))
+        response.set_cookie("comem_token", result["token"], httponly=True, samesite="lax",
+                            max_age=hours * 3600)
+        return result | {"user": user}
+
+    @app.get("/api/auth/me")
+    def me(user: dict[str, Any] = Depends(current_user)):
+        return svc.family.public_user(user) | {"permissions": user["permissions"]}
+
+    # -- device pairing --------------------------------------------------
+    def client_ip(request: Request) -> str:
+        return request.client.host if request.client else "unknown"
+
+    @app.post("/api/pairing/sessions")
+    def pairing_create(request: Request, body: PairBody,
+                       user: dict[str, Any] = Depends(need("pair_devices"))):
+        base = str(request.base_url).rstrip("/")
+        try:
+            return svc.pairing.create_session(user["user_id"], mode=body.mode, request_base=base)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+
+    @app.get("/api/pairing/sessions/{session_id}")
+    def pairing_status(session_id: str, user: dict[str, Any] = Depends(need("pair_devices"))):
+        return svc.pairing.status(session_id)
+
+    @app.post("/api/pairing/sessions/{session_id}/approve")
+    def pairing_approve(session_id: str, user: dict[str, Any] = Depends(need("pair_devices"))):
+        try:
+            return svc.pairing.approve(session_id, user["user_id"])
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+
+    @app.post("/api/pairing/sessions/{session_id}/cancel")
+    def pairing_cancel(session_id: str, user: dict[str, Any] = Depends(need("pair_devices"))):
+        return svc.pairing.cancel(session_id, user["user_id"])
+
+    @app.post("/api/pairing/claim")
+    def pairing_claim(request: Request, body: ClaimBody):
+        try:
+            return svc.pairing.claim(body.token, device_name=body.name, platform=body.platform,
+                                     client_ip=client_ip(request))
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+
+    @app.get("/api/pairing/sessions/{session_id}/result")
+    def pairing_result(session_id: str, request: Request, claim: str):
+        try:
+            return svc.pairing.result(session_id, claim, client_ip(request))
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+
+    @app.get("/api/devices")
+    def devices(user: dict[str, Any] = Depends(need("pair_devices"))):
+        return svc.pairing.list_devices()
+
+    @app.patch("/api/devices/{device_id}")
+    def device_rename(device_id: str, body: RenameBody,
+                      user: dict[str, Any] = Depends(need("pair_devices"))):
+        return svc.pairing.rename(device_id, body.name, user["user_id"])
+
+    @app.post("/api/devices/{device_id}/revoke")
+    def device_revoke(device_id: str, user: dict[str, Any] = Depends(need("pair_devices"))):
+        return svc.pairing.revoke(device_id, user["user_id"])
+
+    @app.get("/pair", response_class=HTMLResponse)
+    def pair_page():
+        return page("pair.html")
+
+    # -- capture ---------------------------------------------------------
+    @app.post("/api/capture")
+    async def capture(request: Request,
+                      file: UploadFile = File(...),
+                      modality: str = Form(...),
+                      captured_at: str = Form(...),
+                      device_id: str = Form("phone"),
+                      timezone_name: str | None = Form(None),
+                      remember_this: bool = Form(False),
+                      x_device_key: str | None = Header(None),
+                      authorization: str | None = Header(None),
+                      x_device_token: str | None = Header(None)):
+        user = svc.family.authenticate(token_from(request))
+        bearer = ""
+        if authorization and authorization.lower().startswith("device "):
+            bearer = authorization[7:].strip()
+        device = svc.pairing.authenticate(bearer or x_device_token)
+        if not user and not device and x_device_key != svc.device_key:
+            raise HTTPException(status_code=401, detail="device key or login required")
+        if device:
+            device_id = device["device_id"]
+        data = await file.read()
+        meta = {"remember_this": remember_this} if remember_this else {}
+        if device:
+            meta["paired_device"] = {"device_id": device["device_id"], "name": device["name"],
+                                     "mode": device["mode"]}
+        try:
+            env = svc.capture(device_id=device_id, modality=modality, filename=file.filename or "upload",
+                              data=data, captured_at=captured_at, timezone_name=timezone_name,
+                              metadata=meta)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        if device:
+            svc.pairing.touch_upload(device["device_id"])
+        return env
+
+    # -- events / people -------------------------------------------------
+    @app.get("/api/dashboard")
+    def dashboard(user: dict[str, Any] = Depends(need("view_timeline"))):
+        return svc.dashboard()
+
+    @app.get("/api/stream")
+    async def stream(request: Request, user: dict[str, Any] = Depends(current_user)):
+        """Server-Sent Events heartbeat with cheap counters so the web UI can refresh live."""
+        async def gen():
+            last = None
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    events = svc.list_events(limit=200) or []
+                    latest = events[0]["occurred_at"] if events else None
+                    tasks = svc.reminders.list_tasks(status="pending")
+                    open_tasks = len(tasks)
+                    snapshot = (len(events), latest, open_tasks)
+                except Exception as exc:  # keep the stream alive on transient DB errors
+                    snapshot = ("error", str(exc)[:120], 0)
+                if snapshot != last:
+                    last = snapshot
+                    yield "data: " + JSONResponse({"events": snapshot[0], "latest": snapshot[1],
+                                                   "open_tasks": snapshot[2]}).body.decode() + "\n\n"
+                else:
+                    yield ": keep-alive\n\n"
+                await asyncio.sleep(3)
+        return StreamingResponse(gen(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.get("/api/events")
+    def events(limit: int = 50, person_id: str | None = None, day: str | None = None,
+               user: dict[str, Any] = Depends(need("view_timeline"))):
+        return svc.list_events(limit=min(limit, 200), person_id=person_id, day=day)
+
+    @app.get("/api/events/{event_id}")
+    def event_detail(event_id: str, user: dict[str, Any] = Depends(need("view_timeline"))):
+        detail = svc.event_detail(event_id)
+        if not detail:
+            raise HTTPException(status_code=404, detail="event not found")
+        return detail
+
+    @app.get("/api/sources")
+    def sources(modality: str | None = None, limit: int = 100,
+                user: dict[str, Any] = Depends(need("view_timeline"))):
+        sql = "SELECT source_id, modality, captured_at, device_id, sha256 FROM captures"
+        params: list[Any] = []
+        if modality:
+            sql += " WHERE modality=?"
+            params.append(modality)
+        sql += " ORDER BY captured_at DESC LIMIT ?"
+        params.append(min(limit, 500))
+        return [dict(r) for r in svc.store.query(sql, params)]
+
+    @app.post("/api/note")
+    def note(body: AskBody, user: dict[str, Any] = Depends(need("ask_memory"))):
+        role = "patient" if user["role"] == "patient" else "family"
+        saved = svc.gateway.save_text(text=body.question, role=role,
+                                      metadata={"remember_this": True, "user_id": user["user_id"]})
+        task = svc.reminders.from_utterance(body.question, event_id=saved["event_id"],
+                                            created_by="user", created_by_user=user["user_id"])
+        return {"saved": saved, "task": task}
+
+    @app.get("/api/people")
+    def people(include_unknown: bool = True, user: dict[str, Any] = Depends(need("view_timeline"))):
+        return svc.registry.list_people(include_unknown=include_unknown)
+
+    @app.get("/api/people/{person_id}")
+    def person(person_id: str, user: dict[str, Any] = Depends(need("view_timeline"))):
+        try:
+            return svc.registry.profile(person_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.post("/api/people/{person_id}/rename")
+    def rename(person_id: str, body: RenameBody, user: dict[str, Any] = Depends(need("name_people"))):
+        try:
+            person = svc.registry.rename(person_id, body.name, body.relation or None, actor=user["user_id"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return person
+
+    @app.post("/api/people/{person_id}/link")
+    def link(person_id: str, body: LinkBody, user: dict[str, Any] = Depends(need("name_people"))):
+        try:
+            return svc.registry.link(person_id, body.module, body.external_id,
+                                     external_label=body.external_label, confidence=body.confidence,
+                                     status="confirmed" if body.confirmed else "candidate",
+                                     actor=user["user_id"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/links/{link_id}/confirm")
+    def confirm_link(link_id: str, user: dict[str, Any] = Depends(need("name_people"))):
+        row = svc.store.one("SELECT * FROM identity_links WHERE link_id=?", (link_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="link not found")
+        return svc.registry.link(row["person_id"], row["module"], row["external_id"],
+                                 external_label=row["external_label"], confidence=row["confidence"],
+                                 status="confirmed", actor=user["user_id"])
+
+    @app.post("/api/people/{person_id}/merge/{duplicate_id}")
+    def merge(person_id: str, duplicate_id: str, user: dict[str, Any] = Depends(need("name_people"))):
+        try:
+            return svc.registry.merge(duplicate_id, person_id, actor=user["user_id"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    # -- tasks -----------------------------------------------------------
+    @app.get("/api/tasks")
+    def tasks(status: str | None = None, user: dict[str, Any] = Depends(need("view_timeline"))):
+        return svc.reminders.list_tasks(status=status)
+
+    @app.post("/api/tasks")
+    def create_task(body: TaskBody, user: dict[str, Any] = Depends(need("manage_tasks"))):
+        due = None
+        if body.due_local:
+            try:
+                dt = datetime.fromisoformat(body.due_local)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="due_local must be ISO-8601")
+            tz = ZoneInfo(svc.cfg.timezone_name)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=tz)
+            due = {"vague": False, "due_at_local": dt.isoformat(timespec="seconds"),
+                   "due_at_utc": dt.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds"),
+                   "timezone": svc.cfg.timezone_name, "raw": body.due_local}
+        return svc.reminders.create_task(title=body.title, due=due, created_by="family",
+                                         created_by_user=user["user_id"], source_text=body.title)
+
+    @app.post("/api/tasks/{task_id}/ack")
+    def ack(task_id: str, body: AckBody, user: dict[str, Any] = Depends(need("manage_tasks"))):
+        return svc.reminders.acknowledge(task_id, body.kind, actor=user["user_id"])
+
+    @app.post("/api/tasks/{task_id}/snooze")
+    def snooze(task_id: str, body: SnoozeBody, user: dict[str, Any] = Depends(need("manage_tasks"))):
+        return svc.reminders.snooze(task_id, body.minutes, actor=user["user_id"])
+
+    # -- assistant -------------------------------------------------------
+    @app.post("/api/ask")
+    def ask(body: AskBody, user: dict[str, Any] = Depends(need("ask_memory"))):
+        answer = svc.assistant.ask(body.question, user_id=user["user_id"])
+        return answer | {"contract": "memory.answer.completed/v1"}
+
+    @app.post("/api/ask/voice")
+    async def ask_voice(file: UploadFile = File(...), captured_at: str | None = Form(None),
+                        user: dict[str, Any] = Depends(need("ask_memory"))):
+        when = captured_at or iso(utc_now().astimezone(ZoneInfo(svc.cfg.timezone_name)))
+        try:
+            return svc.ask_voice(data=await file.read(), filename=file.filename or "question.wav",
+                                 captured_at=when)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    # -- conversation ----------------------------------------------------
+    @app.post("/api/chat")
+    def chat(body: ChatBody, user: dict[str, Any] = Depends(need("ask_memory"))):
+        try:
+            return svc.chat.reply(body.text, session_id=body.session_id, user_id=user["user_id"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.get("/api/chat/{session_id}")
+    def chat_history(session_id: str, user: dict[str, Any] = Depends(need("ask_memory"))):
+        return {"session_id": session_id, "messages": svc.chat.history(session_id)}
+
+    @app.post("/api/chat/voice")
+    async def chat_voice(file: UploadFile = File(...), session_id: str | None = Form(None),
+                         user: dict[str, Any] = Depends(need("ask_memory"))):
+        data = await file.read()
+        if not data:
+            raise HTTPException(status_code=400, detail="empty recording")
+        suffix = ".webm" if (file.filename or "").endswith("webm") else ".wav"
+        tmp = Path(svc.cfg.data_dir) / "tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        path = tmp / f"voice_{new_id('v')}{suffix}"
+        path.write_bytes(data)
+        try:
+            stt = svc.live_stt.transcribe(path)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=503, detail=f"Speech recognition failed: {exc}")
+        finally:
+            path.unlink(missing_ok=True)
+        transcript = (stt.get("text") or "").strip()
+        if not transcript:
+            raise HTTPException(status_code=422, detail="No speech was recognised in that recording.")
+        result = svc.chat.reply(transcript, session_id=session_id, user_id=user["user_id"])
+        result["transcript"] = transcript
+        result["stt_model"] = "faster-whisper"
+        return result
+
+    @app.post("/api/chat/{session_id}/clear")
+    def chat_clear(session_id: str, user: dict[str, Any] = Depends(need("ask_memory"))):
+        svc.chat.clear(session_id)
+        return {"ok": True}
+
+    @app.get("/api/llm/status")
+    def llm_status(user: dict[str, Any] = Depends(need("ask_memory"))):
+        client = svc.chat.llm
+        return {"available": client.available(), "base_url": client.base_url,
+                "model": client.model, "installed": client.models()}
+
+    # -- demo household --------------------------------------------------
+    @app.post("/api/demo/reset")
+    def demo_reset(user: dict[str, Any] = Depends(need("delete_memories"))):
+        """Rebuild the fictional demo household. Only demo_* rows are touched."""
+        import importlib.util
+        script = REPO_ROOT / "scripts" / "seed_demo.py"
+        if not script.exists():
+            raise HTTPException(status_code=404, detail="demo seed script not found")
+        spec = importlib.util.spec_from_file_location("comem_seed_demo", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.main(reset=True)
+        return {"ok": True, "household": "Lakshmi Menon (fictional)", "password": "Demo1234!"}
+
+    # -- media & sharing -------------------------------------------------
+    @app.get("/api/media/{source_id}")
+    def media(source_id: str, user: dict[str, Any] = Depends(need("view_timeline"))):
+        row = svc.store.one("SELECT modality FROM captures WHERE source_id=?", (source_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="source not found")
+        perm = "view_photos" if row["modality"] == "photo" else "view_audio"
+        try:
+            svc.family.require(user, perm)
+        except AuthError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        try:
+            path = svc.gateway.resolve_media(source_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="no media")
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="file missing")
+        return FileResponse(path, media_type=mimetypes.guess_type(str(path))[0] or "application/octet-stream")
+
+    @app.post("/api/share")
+    def share(body: ShareBody, user: dict[str, Any] = Depends(need("share_media"))):
+        return svc.family.create_share(target_type=body.target_type, target_id=body.target_id,
+                                       user=user, expires_minutes=min(body.minutes, 7 * 24 * 60))
+
+    @app.get("/api/share/{token}")
+    def redeem(token: str):
+        try:
+            return svc.family.redeem_share(token)
+        except AuthError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+
+    @app.get("/api/share/{token}/media")
+    def share_media(token: str):
+        try:
+            target = svc.family.redeem_share(token)
+        except AuthError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        if target["target_type"] != "source":
+            raise HTTPException(status_code=400, detail="share is not a media source")
+        path = svc.gateway.resolve_media(target["target_id"])
+        return FileResponse(path, media_type=mimetypes.guess_type(str(path))[0] or "application/octet-stream")
+
+    # -- family ----------------------------------------------------------
+    @app.get("/api/family/messages")
+    def messages(session_id: str | None = None, user: dict[str, Any] = Depends(need("view_timeline"))):
+        sid = session_id or svc.family.default_session()
+        return {"session_id": sid, "messages": svc.family.list_messages(sid)}
+
+    @app.post("/api/family/messages")
+    def post_message(body: MessageBody, user: dict[str, Any] = Depends(need("view_timeline"))):
+        sid = body.session_id or svc.family.default_session()
+        role = "patient" if user["role"] == "patient" else ("caregiver" if user["role"] == "admin" else "family")
+        source = svc.gateway.save_text(text=body.text, role=role)
+        message = svc.family.post_message(sid, role, body.text, sender_user_id=user["user_id"],
+                                          source_id=source["source_id"])
+        # An explicit family instruction ("remind me to ...") becomes a task immediately.
+        task = svc.reminders.from_utterance(body.text, event_id=source.get("event_id"),
+                                            created_by="family", created_by_user=user["user_id"])
+        return message | {"task": task}
+
+    @app.get("/api/users")
+    def users(user: dict[str, Any] = Depends(need("manage_users"))):
+        return svc.family.list_users()
+
+    @app.post("/api/users")
+    def create_user(body: UserBody, user: dict[str, Any] = Depends(need("manage_users"))):
+        try:
+            return svc.family.create_user(body.username, body.password, body.role,
+                                          display_name=body.display_name, actor=user["user_id"])
+        except AuthError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    # -- diagnostics -----------------------------------------------------
+    @app.get("/api/jobs")
+    def job_list(user: dict[str, Any] = Depends(need("view_timeline"))):
+        rows = svc.store.query("SELECT job_id, job_type, priority, status, attempts, error, created_at,"
+                               " started_at, finished_at FROM jobs ORDER BY created_at DESC LIMIT 100")
+        return {"stats": jobs.stats(svc.store), "jobs": [dict(r) for r in rows],
+                "background_paused": jobs.LIVE.active}
+
+    @app.get("/api/notifications")
+    def notifications(user: dict[str, Any] = Depends(need("view_timeline"))):
+        rows = svc.store.query(
+            "SELECT d.*, t.title FROM task_deliveries d JOIN tasks t ON t.task_id=d.task_id"
+            " ORDER BY d.delivered_at DESC LIMIT 30")
+        return [dict(r) for r in rows]
+
+    @app.get("/api/models")
+    def models(user: dict[str, Any] = Depends(need("view_timeline"))):
+        return svc.models_status()
+
+    @app.get("/api/audit")
+    def audit(user: dict[str, Any] = Depends(need("change_privacy"))):
+        return svc.export_audit()
+
+    # -- UI --------------------------------------------------------------
+    if STATIC.is_dir():
+        app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+    def page(name: str) -> HTMLResponse:
+        path = STATIC / name
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="UI not built")
+        return HTMLResponse(path.read_text(encoding="utf-8"))
+
+    @app.get("/", response_class=HTMLResponse)
+    def index():
+        return page("index.html")
+
+    @app.get("/patient", response_class=HTMLResponse)
+    def patient():
+        return page("patient.html")
+
+    @app.get("/family", response_class=HTMLResponse)
+    def family_page():
+        return page("family.html")
+
+    @app.get("/login", response_class=HTMLResponse)
+    def login_page():
+        return page("login.html")
+
+    return app
+

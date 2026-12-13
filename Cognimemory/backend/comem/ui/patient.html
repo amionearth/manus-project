@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>COMEM - ask</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="patient">
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between">
+      <h1>Hello</h1>
+      <a class="btn" href="/">Exit to caregiver view</a>
+    </div>
+    <p class="sub">Ask me anything about your day. I will answer calmly.</p>
+
+    <button class="big-btn" id="btn-ask">Ask a question</button>
+    <button class="big-btn" id="btn-remember">Remember this</button>
+
+    <div class="card hidden" id="ask-card">
+      <h2>What would you like to know?</h2>
+      <textarea id="q" placeholder="For example: Who visited me yesterday?"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="send">Ask</button>
+        <button class="btn" id="mic">Speak instead</button>
+        <span class="muted" id="mic-state"></span>
+      </div>
+      <div class="answer big" id="answer"></div>
+    </div>
+
+    <div class="card hidden" id="remember-card">
+      <h2>What should I remember?</h2>
+      <textarea id="note" placeholder="Say or type what happened."></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="save-note">Save</button>
+        <button class="btn" id="mic-note">Record a voice note</button>
+        <span class="muted" id="note-state"></span>
+      </div>
+    </div>
+
+    <p class="muted" style="margin-top:32px">This is an assistive aid, not a medical device. If you feel unwell, please contact your caregiver.</p>
+  </div>
+<script src="/static/app.js"></script>
+<script>COMEM.patient();</script>
+</body>
+</html>
