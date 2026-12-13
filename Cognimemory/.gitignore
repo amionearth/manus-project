@@ -24,6 +24,9 @@ frontend/out/
 .env
 config.yaml
 ai/voice-system/config_local_test*.yaml
+# Module settings (thresholds, model names) are part of the product, not secrets.
+!ai/face_identifier/config.yaml
+!ai/voice-system/config.yaml
 
 # --- model weights downloaded at runtime ---
 ai/voice-system/voice_labeler.db

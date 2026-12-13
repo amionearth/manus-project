@@ -1,0 +1,87 @@
+# voice_labeler configuration
+# Every threshold, model name and path lives here. Code reads this file only.
+# Values marked "calibrated" were set from `python -m voice_labeler calibrate`.
+
+diarization:
+  model: pyannote/speaker-diarization-community-1
+  # community-1 offers an "exclusive" diarization output (each frame belongs to
+  # exactly one speaker). It is the one meant for matching speech-to-text
+  # timestamps, so it is used for utterance labelling by default.
+  use_exclusive: true
+  device: cpu
+  # null = let the pipeline decide the speaker count
+  min_speakers: null
+  max_speakers: null
+  # VBx clustering threshold. Higher = more speakers (less merging).
+  # null = pyannote default (0.6), which merged speakers on short clean clips.
+  clustering_threshold: null
+  min_duration_off: null    # null = pyannote default (0.0)
+
+  # community-1 sometimes merges two people into ONE speaker on short clips.
+  # When it reports a single speaker, cluster the per-turn WeSpeaker embeddings
+  # and re-run with the estimated count (never more than max_speakers_auto).
+  split_single_speaker: true
+  split_similarity_threshold: 0.30   # below this, two turns are different people
+  split_min_turn_s: 0.8
+  split_min_cluster_speech_s: 2.0
+  max_speakers_auto: 4
+
+embedding:
+  # pyannote/WeSpeaker model shipped for the community-1 pipeline family.
+  # Also the fallback if the pipeline does not expose its own embedding model.
+  model: pyannote/wespeaker-voxceleb-resnet34-LM
+  fallback_model: pyannote/embedding
+  device: cpu
+  # segments shorter than this are ignored when building a speaker embedding
+  min_segment_s: 0.25
+
+stt:
+  model: small              # swap freely: tiny, base, small, medium, large-v3 ...
+  device: cpu
+  compute_type: int8
+  beam_size: 5
+  language: null            # null = auto-detect
+  word_timestamps: true
+  # our own VAD runs first, so whisper's internal VAD stays off
+  vad_filter: false
+  condition_on_previous_text: false
+  download_root: null       # null = default Hugging Face cache
+
+vad:
+  # Silero VAD (onnx model bundled with faster-whisper), run before anything else
+  threshold: 0.5
+  min_speech_duration_ms: 250
+  min_silence_duration_ms: 500
+  max_speech_duration_s: 20
+  speech_pad_ms: 100
+
+matching:
+  # cosine similarity on L2-normalised speaker embeddings
+  # Calibrated with `python -m voice_labeler calibrate` on this laptop:
+  # same speaker 0.57-0.60, different speakers 0.01-0.27 (WeSpeaker, TTS test
+  # voices). Real microphone recordings usually score higher, so re-run
+  # calibrate with real clips before deployment.
+  identified_threshold: 0.42     # above the 0.27 different-speaker maximum
+  uncertain_threshold: 0.30      # middle band -> "uncertain", no name given
+  min_speech_s: 3.0              # less speech than this is always "uncertain"
+  # a new unknown voice reuses a stored unknown_voice_N above this similarity
+  unknown_reuse_threshold: 0.45
+
+adaptive_voiceprint:
+  # optional: average very confident new embeddings into a person's voiceprint
+  enabled: false
+  min_score: 0.90
+  max_prints_per_person: 5
+
+utterances:
+  max_gap_s: 0.60          # a longer pause starts a new utterance
+  break_on_sentence_end: true
+  overlap_min_s: 0.30      # overlap shorter than this is ignored
+
+storage:
+  db_path: voice_labeler.db
+  output_dir: outputs
+
+logging:
+  level: INFO
+  file: voice_labeler.log

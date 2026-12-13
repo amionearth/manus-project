@@ -24,7 +24,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ username, password }),
       }),
-    onSuccess: (data) => router.push(data.user.role === "patient" ? "/patient" : "/overview"),
+    onSuccess: (data) => router.push(homeFor(data.user.role)),
   });
   const register = useMutation({
     mutationFn: () =>
@@ -32,9 +32,15 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ username, password, display_name: displayName }),
       }),
-    onSuccess: (data) => router.push(data.user.role === "patient" ? "/patient" : "/overview"),
+    onSuccess: (data) => router.push(homeFor(data.user.role)),
   });
   const active = mode === "login" ? login : register;
+
+  function homeFor(role: string): string {
+    if (role === "patient") return "/patient";
+    if (role === "family" || role === "readonly") return "/portal";
+    return "/overview";
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper px-4">

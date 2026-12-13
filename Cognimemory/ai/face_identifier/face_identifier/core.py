@@ -95,6 +95,49 @@ class FaceIdentifier:
             self._detector, self._recognizer = cached
         log.info("stage=model_load status=ok detector=%s recognizer=%s", detector_path.name, recognizer_path.name)
 
+    def _detect_multiscale(self, frame: np.ndarray) -> list[np.ndarray]:
+        """Run YuNet at several resolutions and merge results in original coordinates.
+
+        YuNet scores drop for very large close-up faces and for very small distant
+        faces, so a single input size misses real faces. Detect on downscaled
+        copies (max side 1600 px and 800 px) plus the original when it is small
+        enough, map every box back to the original frame, and merge overlaps with
+        NMS keeping the most confident box.
+        """
+        h, w = frame.shape[:2]
+        longest = max(h, w)
+        scales = [1.0]
+        for target in (1600, 800):
+            if longest > target:
+                scales.append(target / float(longest))
+        merged: list[np.ndarray] = []
+        for scale in sorted(set(scales), reverse=True):
+            if scale >= 1.0:
+                work = frame
+            else:
+                work = cv2.resize(frame, (max(1, int(w * scale)), max(1, int(h * scale))),
+                                  interpolation=cv2.INTER_AREA)
+            self._detector.setInputSize((int(work.shape[1]), int(work.shape[0])))
+            _, detections = self._detector.detect(work)
+            if detections is None:
+                continue
+            for row in detections:
+                candidate = np.asarray(row, dtype=np.float32).reshape(-1).copy()
+                candidate[:14] = candidate[:14] / scale
+                merged.append(candidate)
+        if len(merged) <= 1:
+            return merged
+        boxes = []
+        scores = []
+        for cand in merged:
+            x, y, bw, bh = [float(v) for v in cand[:4]]
+            boxes.append([int(round(x)), int(round(y)), int(round(bw)), int(round(bh))])
+            scores.append(float(cand[14]))
+        keep = cv2.dnn.NMSBoxes(boxes, scores, 0.30, 0.40)
+        if keep is None or len(keep) == 0:
+            return []
+        return [merged[int(i)] for i in np.asarray(keep).reshape(-1)]
+
     def _read_image(self, image: Any) -> tuple[np.ndarray, str | None]:
         image_path = None
         if isinstance(image, (str, Path)):
@@ -187,7 +230,7 @@ class FaceIdentifier:
 
     def _person_threshold(self, person_id: str) -> float:
         overrides = self.config.get("matching", {}).get("person_thresholds", {})
-        return float(overrides.get(person_id, self.config.get("matching", {}).get("cosine_threshold", 0.55)))
+        return float(overrides.get(person_id, self.config.get("matching", {}).get("cosine_threshold", 0.68)))
 
     def _candidates(self, vector: np.ndarray, gallery: list[dict[str, Any]]) -> list[dict[str, Any]]:
         best: dict[str, tuple[float, dict[str, Any]]] = {}
@@ -259,9 +302,8 @@ class FaceIdentifier:
         try:
             self._load_models()
             with self._guard:
-                self._detector.setInputSize((int(frame.shape[1]), int(frame.shape[0])))
                 start = time.perf_counter()
-                _, detections = self._detector.detect(frame)
+                detections = self._detect_multiscale(frame)
             result["timings"]["detect_ms"] = round((time.perf_counter() - start) * 1000, 3)
             faces = []
             if detections is not None:

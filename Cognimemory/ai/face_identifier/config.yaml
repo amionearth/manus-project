@@ -1,0 +1,69 @@
+# All paths are relative to this file unless absolute.
+module:
+  name: face_identifier
+  version: "0.1"
+
+paths:
+  database: data/face_memory.db
+  snapshots: snapshots
+  captures: captures
+  models: models
+  results: results
+  yunet_model: models/face_detection_yunet_2023mar.onnx
+  sface_model: models/face_recognition_sface_2021dec.onnx
+
+models:
+  detector: yunet
+  recognizer: sface
+  input_width: 640
+  input_height: 480
+  detector_score_threshold: 0.90
+  detector_nms_threshold: 0.30
+  detector_top_k: 5000
+  flip_average_embeddings: false
+
+quality:
+  min_face_width: 40
+  min_face_height: 40
+  min_laplacian_variance: 30.0
+  min_brightness: 35.0
+  max_brightness: 220.0
+  max_roll_degrees: 25.0
+  max_yaw_proxy: 0.22
+
+matching:
+  # Starting point only. Calibrate on representative held-out images.
+  # Measured on real model runs: the same person across two photos scored 0.93,
+  # while different people scored 0.46-0.63. 0.68 keeps genuine matches and
+  # rejects the false positives seen at the old 0.55 value.
+  cosine_threshold: 0.68
+  uncertain_band: 0.05
+  min_margin: 0.06
+  unknown_group_threshold: 0.58
+  gallery_cap_per_person: 20
+  gallery_diversity_threshold: 0.985
+  top_k: 3
+
+unknowns:
+  min_sightings_before_identity: 2
+  max_snapshots: 3
+
+processing:
+  video_frame_stride: 10
+  max_image_megapixels: 40
+
+camera:
+  index: 0
+  width: 640
+  height: 480
+  preview_interval_ms: 33
+  detection_interval_ms: 120
+
+privacy:
+  store_snapshots: true
+  # This implementation does not encrypt SQLite. Keep the DB on an encrypted
+  # Windows volume if encryption at rest is required.
+
+logging:
+  level: INFO
+  file: logs/face_identifier.log
