@@ -1,4 +1,4 @@
-﻿"""Family/caregiver accounts, role permissions, messages and expiring share links."""
+"""Family/caregiver accounts, role permissions, messages and expiring share links."""
 from __future__ import annotations
 
 import hashlib
@@ -121,6 +121,92 @@ class FamilyService:
         self.store.execute("UPDATE family_users SET disabled=? WHERE user_id=?", (1 if disabled else 0, user_id))
         self.store.audit("user.disabled" if disabled else "user.enabled", user_id=actor,
                          object_type="user", object_id=user_id)
+
+    # -- invitation links -------------------------------------------------
+    def _invite_public(self, row: dict[str, Any]) -> dict[str, Any]:
+        now = iso(utc_now())
+        status = "active"
+        if row.get("revoked_at"):
+            status = "revoked"
+        elif row.get("used_at"):
+            status = "used"
+        elif row.get("expires_at") and row["expires_at"] < now:
+            status = "expired"
+        return {
+            "invite_id": row["invite_id"],
+            "token": row["token"],
+            "label": row["label"],
+            "role": row["role"],
+            "person_id": row.get("person_id"),
+            "created_at": row["created_at"],
+            "expires_at": row.get("expires_at"),
+            "revoked_at": row.get("revoked_at"),
+            "used_at": row.get("used_at"),
+            "status": status,
+        }
+
+    def create_invite(self, *, role: str = "family", label: str = "", person_id: str | None = None,
+                      days: int = 14, actor: str | None = None) -> dict[str, Any]:
+        if role not in ("family", "readonly"):
+            raise AuthError("invitations can only create family or view-only accounts")
+        invite_id = new_id("invite")
+        token = secrets.token_urlsafe(24)
+        expires = iso(utc_now() + timedelta(days=max(1, min(int(days), 90))))
+        self.store.execute(
+            "INSERT INTO invites(invite_id, token, label, role, person_id, created_by, created_at, expires_at)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            (invite_id, token, label.strip(), role, person_id, actor, iso(utc_now()), expires),
+        )
+        self.store.audit("invite.created", user_id=actor, object_type="invite", object_id=invite_id,
+                         detail={"role": role})
+        return self._invite_public(dict(self.store.one("SELECT * FROM invites WHERE invite_id=?", (invite_id,))))
+
+    def list_invites(self) -> list[dict[str, Any]]:
+        return [self._invite_public(dict(r)) for r in self.store.query(
+            "SELECT * FROM invites ORDER BY created_at DESC")]
+
+    def revoke_invite(self, invite_id: str, *, actor: str | None = None) -> dict[str, Any]:
+        row = self.store.one("SELECT * FROM invites WHERE invite_id=?", (invite_id,))
+        if not row:
+            raise AuthError("invitation not found")
+        self.store.execute("UPDATE invites SET revoked_at=? WHERE invite_id=?", (iso(utc_now()), invite_id))
+        self.store.audit("invite.revoked", user_id=actor, object_type="invite", object_id=invite_id)
+        return self._invite_public(dict(self.store.one("SELECT * FROM invites WHERE invite_id=?", (invite_id,))))
+
+    def regenerate_invite(self, invite_id: str, *, days: int = 14,
+                          actor: str | None = None) -> dict[str, Any]:
+        if not self.store.one("SELECT invite_id FROM invites WHERE invite_id=?", (invite_id,)):
+            raise AuthError("invitation not found")
+        token = secrets.token_urlsafe(24)
+        expires = iso(utc_now() + timedelta(days=max(1, min(int(days), 90))))
+        self.store.execute(
+            "UPDATE invites SET token=?, expires_at=?, revoked_at=NULL, used_at=NULL, used_by=NULL"
+            " WHERE invite_id=?",
+            (token, expires, invite_id),
+        )
+        self.store.audit("invite.regenerated", user_id=actor, object_type="invite", object_id=invite_id)
+        return self._invite_public(dict(self.store.one("SELECT * FROM invites WHERE invite_id=?", (invite_id,))))
+
+    def check_invite(self, token: str) -> dict[str, Any]:
+        row = self.store.one("SELECT * FROM invites WHERE token=?", (token.strip(),))
+        if not row:
+            raise AuthError("This invitation link is not valid.")
+        invite = self._invite_public(dict(row))
+        if invite["status"] != "active":
+            raise AuthError(f"This invitation is {invite['status']}.")
+        return invite
+
+    def redeem_invite(self, token: str, username: str, password: str,
+                      display_name: str = "", actor: str | None = None) -> dict[str, Any]:
+        invite = self.check_invite(token)
+        user = self.create_user(username, password, invite["role"],
+                                display_name=display_name, person_id=invite["person_id"],
+                                actor=actor or "invite")
+        self.store.execute("UPDATE invites SET used_at=?, used_by=? WHERE invite_id=?",
+                           (iso(utc_now()), user["user_id"], invite["invite_id"]))
+        self.store.audit("invite.used", user_id=user["user_id"], object_type="invite",
+                         object_id=invite["invite_id"])
+        return user
 
     def ensure_admin(self) -> dict[str, Any] | None:
         """First run: create an admin with a random password, written to a local file."""

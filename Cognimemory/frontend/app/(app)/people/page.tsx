@@ -5,6 +5,7 @@ import { Check, Copy, Link2, UserPlus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Person } from "@/lib/api";
 import { Badge, Card, EmptyState, ErrorNote, PageHeader, Spinner } from "@/components/ui";
+import { InviteLinks } from "@/components/invites";
 
 function AccessLink({ username, disabled }: { username: string; disabled?: boolean }) {
   const [origin, setOrigin] = useState("");
@@ -75,6 +76,7 @@ export default function PeoplePage() {
       {people.isLoading ? <Spinner /> : null}
       {people.error ? <ErrorNote error={people.error} /> : null}
       {rename.error ? <ErrorNote error={rename.error} /> : null}
+      <InviteLinks />
       {people.data && people.data.length === 0 ? (
         <EmptyState title="No people yet">People appear here after a face or voice is enrolled or recognised.</EmptyState>
       ) : null}

@@ -352,6 +352,25 @@ ALTER TABLE tasks ADD COLUMN all_day INTEGER NOT NULL DEFAULT 0;
 
 
 
+SCHEMA_V5 = r"""
+-- personal invitation links for new family accounts
+CREATE TABLE IF NOT EXISTS invites (
+    invite_id TEXT PRIMARY KEY,
+    token TEXT NOT NULL UNIQUE,
+    label TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'family',
+    person_id TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    expires_at TEXT,
+    revoked_at TEXT,
+    used_at TEXT,
+    used_by TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_invites_token ON invites(token);
+"""
+
+
 class Store:
     """Thread-safe SQLite access with short transactions."""
 
@@ -389,6 +408,11 @@ class Store:
                 self.conn.executescript(SCHEMA_V4)
                 self.conn.execute(
                     "INSERT INTO schema_migrations(version, applied_at) VALUES (4, ?)", (iso(utc_now()),)
+                )
+            if (row["v"] or 0) < 5:
+                self.conn.executescript(SCHEMA_V5)
+                self.conn.execute(
+                    "INSERT INTO schema_migrations(version, applied_at) VALUES (5, ?)", (iso(utc_now()),)
                 )
 
     def close(self) -> None:

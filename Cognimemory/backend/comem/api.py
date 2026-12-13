@@ -108,6 +108,19 @@ class UserBody(BaseModel):
     display_name: str = ""
 
 
+class InviteBody(BaseModel):
+    label: str = ""
+    role: str = "family"
+    person_id: str | None = None
+    days: int = 14
+
+
+class AcceptInviteBody(BaseModel):
+    username: str
+    password: str
+    display_name: str = ""
+
+
 class ShareBody(BaseModel):
     target_type: str
     target_id: str
@@ -652,6 +665,55 @@ def create_app(service: ComemService | None = None) -> FastAPI:
                                           display_name=body.display_name, actor=user["user_id"])
         except AuthError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+
+    # -- invitation links ------------------------------------------------
+    @app.get("/api/invites")
+    def invite_list(user: dict[str, Any] = Depends(need("manage_users"))):
+        return svc.family.list_invites()
+
+    @app.post("/api/invites")
+    def invite_create(body: InviteBody, user: dict[str, Any] = Depends(need("manage_users"))):
+        try:
+            return svc.family.create_invite(label=body.label, role=body.role,
+                                            person_id=body.person_id, days=body.days,
+                                            actor=user["user_id"])
+        except AuthError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/invites/{invite_id}/revoke")
+    def invite_revoke(invite_id: str, user: dict[str, Any] = Depends(need("manage_users"))):
+        try:
+            return svc.family.revoke_invite(invite_id, actor=user["user_id"])
+        except AuthError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.post("/api/invites/{invite_id}/regenerate")
+    def invite_regenerate(invite_id: str, user: dict[str, Any] = Depends(need("manage_users"))):
+        try:
+            return svc.family.regenerate_invite(invite_id, actor=user["user_id"])
+        except AuthError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.get("/api/invites/{token}/check")
+    def invite_check(token: str):
+        try:
+            invite = svc.family.check_invite(token)
+        except AuthError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        return {k: invite[k] for k in ("label", "role", "person_id", "expires_at", "status")}
+
+    @app.post("/api/invites/{token}/accept")
+    def invite_accept(token: str, body: AcceptInviteBody, response: Response):
+        try:
+            user = svc.family.redeem_invite(token, body.username, body.password,
+                                            display_name=body.display_name)
+            result = svc.family.login(user["username"], body.password)
+        except AuthError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        hours = int(float(svc.cfg.get("server.session_hours", 12)))
+        response.set_cookie("comem_token", result["token"], httponly=True, samesite="lax",
+                            max_age=hours * 3600)
+        return result | {"user": user}
 
     # -- diagnostics -----------------------------------------------------
     @app.get("/api/jobs")
