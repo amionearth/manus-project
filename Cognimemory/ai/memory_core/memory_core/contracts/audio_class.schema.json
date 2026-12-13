@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audio_class.schema.json",
+  "title": "audio_class output",
+  "type": "object",
+  "required": ["audio_path", "captured_at", "labels"],
+  "properties": {
+    "source_id": {"type": "string"},
+    "audio_path": {"type": "string"},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "score"],
+        "properties": {
+          "label": {"type": "string"},
+          "score": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

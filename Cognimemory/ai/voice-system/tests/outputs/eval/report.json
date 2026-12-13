@@ -1,0 +1,739 @@
+{
+  "enroll": {
+    "ami": {
+      "person_id": "p_ami",
+      "name": "ami",
+      "relation": "self",
+      "display_label": "ami",
+      "speech_s": 22.99,
+      "n_voiceprints": 1,
+      "embedding_model": "pyannote/wespeaker-voxceleb-resnet34-LM",
+      "enroll_s": 1.22
+    },
+    "nik": {
+      "person_id": "p_nik",
+      "name": "nik",
+      "relation": "friend of ami",
+      "display_label": "nik (friend of ami)",
+      "speech_s": 19.65,
+      "n_voiceprints": 1,
+      "embedding_model": "pyannote/wespeaker-voxceleb-resnet34-LM",
+      "enroll_s": 1.21
+    }
+  },
+  "files": {
+    "turns_test.wav": {
+      "evaluated_utterances": 12,
+      "correct": 11,
+      "accuracy": 0.9166666666666666,
+      "uncertain": 0,
+      "stranger_utterances": 0,
+      "stranger_wrongly_named": 0,
+      "skipped_boundary_utterances": 0,
+      "rows": [
+        {
+          "start": 0.56,
+          "end": 2.68,
+          "text": "Nick, is that you at the door?",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.7111,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 3.96,
+          "end": 4.62,
+          "text": "It's me.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.7172,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 5.16,
+          "end": 6.24,
+          "text": "I brought the biscuits you like.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.7172,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 7.38,
+          "end": 8.38,
+          "text": "Oh, lovely.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.7111,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 8.94,
+          "end": 9.44,
+          "text": "Come in.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.7111,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 9.8,
+          "end": 10.52,
+          "text": "The kettle is on.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.7111,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 11.7,
+          "end": 13.02,
+          "text": "Did your son call",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.7172,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 13.02,
+          "end": 13.44,
+          "text": "on Sunday?",
+          "expected": "nik",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.7111,
+          "ok": false,
+          "overlap": false
+        },
+        {
+          "start": 14.62,
+          "end": 15.34,
+          "text": "He did.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.7111,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 15.86,
+          "end": 16.98,
+          "text": "We talked about the garden.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.7111,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 18.24,
+          "end": 18.74,
+          "text": "Good.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.7172,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 19.42,
+          "end": 21.3,
+          "text": "Now, where should I put these bags?",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.7172,
+          "ok": true,
+          "overlap": false
+        }
+      ],
+      "duration_s": 22.76,
+      "wall_s": 55.42,
+      "realtime_factor": 2.43,
+      "stage_rtf": 2.435,
+      "peak_ram_mb": 2595.6,
+      "speakers": [
+        {
+          "speaker_key": "SPEAKER_01",
+          "display_label": "ami",
+          "status": "identified",
+          "match_score": 0.7111,
+          "total_speech_s": 7.054
+        },
+        {
+          "speaker_key": "SPEAKER_00",
+          "display_label": "nik (friend of ami)",
+          "status": "identified",
+          "match_score": 0.7172,
+          "total_speech_s": 5.062
+        }
+      ],
+      "n_utterances": 12,
+      "n_overlap_flagged": 0,
+      "errors": []
+    },
+    "short_test.wav": {
+      "evaluated_utterances": 0,
+      "correct": 0,
+      "accuracy": null,
+      "uncertain": 0,
+      "stranger_utterances": 0,
+      "stranger_wrongly_named": 0,
+      "skipped_boundary_utterances": 1,
+      "rows": [],
+      "duration_s": 6.76,
+      "wall_s": 8.77,
+      "realtime_factor": 1.3,
+      "stage_rtf": 1.298,
+      "peak_ram_mb": 851.1,
+      "speakers": [
+        {
+          "speaker_key": "SPEAKER_00",
+          "display_label": "unknown",
+          "status": "uncertain",
+          "match_score": 0.415,
+          "total_speech_s": 2.329
+        }
+      ],
+      "n_utterances": 1,
+      "n_overlap_flagged": 0,
+      "errors": []
+    },
+    "stranger_test.wav": {
+      "evaluated_utterances": 8,
+      "correct": 6,
+      "accuracy": 0.75,
+      "uncertain": 1,
+      "stranger_utterances": 5,
+      "stranger_wrongly_named": 1,
+      "skipped_boundary_utterances": 0,
+      "rows": [
+        {
+          "start": 0.66,
+          "end": 2.68,
+          "text": "Nick, is that you at the door?",
+          "expected": "ami",
+          "predicted": "unknown",
+          "status": "uncertain",
+          "score": 0.6214,
+          "ok": false,
+          "overlap": false
+        },
+        {
+          "start": 4.04,
+          "end": 5.86,
+          "text": "Excuse me, sorry to bother you.",
+          "expected": "stranger",
+          "predicted": "unknown_voice_1",
+          "status": "unknown",
+          "score": 0.084,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 6.26,
+          "end": 9.8,
+          "text": "I'm looking for number 14, but I think I took the wrong street.",
+          "expected": "stranger",
+          "predicted": "unknown_voice_1",
+          "status": "unknown",
+          "score": 0.084,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 10.42,
+          "end": 12.34,
+          "text": "My phone is dead, so I can't check the map.",
+          "expected": "stranger",
+          "predicted": "unknown_voice_1",
+          "status": "unknown",
+          "score": 0.084,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 12.98,
+          "end": 14.06,
+          "text": "Do you know if the post office",
+          "expected": "stranger",
+          "predicted": "unknown_voice_1",
+          "status": "unknown",
+          "score": 0.084,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 14.06,
+          "end": 15.2,
+          "text": "is still open this way?",
+          "expected": "stranger",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.5097,
+          "ok": false,
+          "overlap": false
+        },
+        {
+          "start": 16.5,
+          "end": 17.06,
+          "text": "It's me.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.5097,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 17.62,
+          "end": 18.66,
+          "text": "I brought the biscuits you like.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.5097,
+          "ok": true,
+          "overlap": false
+        }
+      ],
+      "duration_s": 19.8,
+      "wall_s": 58.33,
+      "realtime_factor": 2.95,
+      "stage_rtf": 2.946,
+      "peak_ram_mb": 2343.9,
+      "speakers": [
+        {
+          "speaker_key": "SPEAKER_02",
+          "display_label": "unknown",
+          "status": "uncertain",
+          "match_score": 0.6214,
+          "total_speech_s": 2.16
+        },
+        {
+          "speaker_key": "SPEAKER_01",
+          "display_label": "unknown_voice_1",
+          "status": "unknown",
+          "match_score": 0.084,
+          "total_speech_s": 9.72
+        },
+        {
+          "speaker_key": "SPEAKER_00",
+          "display_label": "nik (friend of ami)",
+          "status": "identified",
+          "match_score": 0.5097,
+          "total_speech_s": 3.544
+        }
+      ],
+      "n_utterances": 8,
+      "n_overlap_flagged": 0,
+      "errors": []
+    },
+    "overlap_test.wav": {
+      "evaluated_utterances": 14,
+      "correct": 9,
+      "accuracy": 0.6428571428571429,
+      "uncertain": 0,
+      "stranger_utterances": 3,
+      "stranger_wrongly_named": 3,
+      "skipped_boundary_utterances": 0,
+      "rows": [
+        {
+          "start": 0.62,
+          "end": 2.68,
+          "text": "Nick, is that you at the door?",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.6639,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 3.18,
+          "end": 4.82,
+          "text": "Excuse me, sorry to bother you.",
+          "expected": "stranger",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.604,
+          "ok": false,
+          "overlap": true
+        },
+        {
+          "start": 5.32,
+          "end": 7.66,
+          "text": "I brought the biscuit you like. I'm looking through number 14, but I think",
+          "expected": "stranger",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.604,
+          "ok": false,
+          "overlap": true
+        },
+        {
+          "start": 7.66,
+          "end": 8.42,
+          "text": "I took the wrong street. Oh, lovely.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.6639,
+          "ok": true,
+          "overlap": true
+        },
+        {
+          "start": 8.96,
+          "end": 9.64,
+          "text": "Come in. My",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.6639,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 9.64,
+          "end": 10.06,
+          "text": "phone",
+          "expected": "ami",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.604,
+          "ok": false,
+          "overlap": true
+        },
+        {
+          "start": 10.06,
+          "end": 10.6,
+          "text": "is dead, so I",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.6639,
+          "ok": true,
+          "overlap": true
+        },
+        {
+          "start": 10.6,
+          "end": 11.28,
+          "text": "can't check the map.",
+          "expected": "stranger",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.604,
+          "ok": false,
+          "overlap": false
+        },
+        {
+          "start": 11.98,
+          "end": 13.0,
+          "text": "Did your son call",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.604,
+          "ok": true,
+          "overlap": true
+        },
+        {
+          "start": 13.0,
+          "end": 13.42,
+          "text": "on Sunday?",
+          "expected": "nik",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.6639,
+          "ok": false,
+          "overlap": true
+        },
+        {
+          "start": 14.46,
+          "end": 15.34,
+          "text": "He did.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.6639,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 15.9,
+          "end": 16.98,
+          "text": "We talked about the garden.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.6639,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 18.3,
+          "end": 18.74,
+          "text": "Good.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.604,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 19.24,
+          "end": 21.32,
+          "text": "Now, where should I put these bags?",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.604,
+          "ok": true,
+          "overlap": false
+        }
+      ],
+      "duration_s": 22.76,
+      "wall_s": 57.06,
+      "realtime_factor": 2.51,
+      "stage_rtf": 2.507,
+      "peak_ram_mb": 2101.4,
+      "speakers": [
+        {
+          "speaker_key": "SPEAKER_00",
+          "display_label": "ami",
+          "status": "identified",
+          "match_score": 0.6639,
+          "total_speech_s": 11.239
+        },
+        {
+          "speaker_key": "SPEAKER_01",
+          "display_label": "nik (friend of ami)",
+          "status": "identified",
+          "match_score": 0.604,
+          "total_speech_s": 12.167
+        }
+      ],
+      "n_utterances": 14,
+      "n_overlap_flagged": 7,
+      "errors": []
+    },
+    "noisy_test.wav": {
+      "evaluated_utterances": 12,
+      "correct": 11,
+      "accuracy": 0.9166666666666666,
+      "uncertain": 0,
+      "stranger_utterances": 0,
+      "stranger_wrongly_named": 0,
+      "skipped_boundary_utterances": 0,
+      "rows": [
+        {
+          "start": 0.58,
+          "end": 2.68,
+          "text": "Nick, is that you at the door?",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.5614,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 3.98,
+          "end": 4.62,
+          "text": "It's me.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.6652,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 5.14,
+          "end": 6.22,
+          "text": "I brought the biscuits you like.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.6652,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 7.42,
+          "end": 8.38,
+          "text": "Oh, lovely.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.5614,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 8.96,
+          "end": 9.4,
+          "text": "Come in.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.5614,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 9.8,
+          "end": 10.52,
+          "text": "The kettle is on.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.5614,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 11.82,
+          "end": 13.02,
+          "text": "Did your son call",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.6652,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 13.02,
+          "end": 13.44,
+          "text": "on Sunday?",
+          "expected": "nik",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.5614,
+          "ok": false,
+          "overlap": false
+        },
+        {
+          "start": 14.64,
+          "end": 15.34,
+          "text": "He did.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.5614,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 15.88,
+          "end": 16.98,
+          "text": "We talked about the garden.",
+          "expected": "ami",
+          "predicted": "ami",
+          "status": "identified",
+          "score": 0.5614,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 18.26,
+          "end": 18.74,
+          "text": "Good.",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.6652,
+          "ok": true,
+          "overlap": false
+        },
+        {
+          "start": 19.44,
+          "end": 21.3,
+          "text": "Now, where should I put these bags?",
+          "expected": "nik",
+          "predicted": "nik (friend of ami)",
+          "status": "identified",
+          "score": 0.6652,
+          "ok": true,
+          "overlap": false
+        }
+      ],
+      "duration_s": 22.76,
+      "wall_s": 43.95,
+      "realtime_factor": 1.93,
+      "stage_rtf": 1.93,
+      "peak_ram_mb": 2124.5,
+      "speakers": [
+        {
+          "speaker_key": "SPEAKER_00",
+          "display_label": "ami",
+          "status": "identified",
+          "match_score": 0.5614,
+          "total_speech_s": 7.138
+        },
+        {
+          "speaker_key": "SPEAKER_01",
+          "display_label": "nik (friend of ami)",
+          "status": "identified",
+          "match_score": 0.6652,
+          "total_speech_s": 5.265
+        }
+      ],
+      "n_utterances": 12,
+      "n_overlap_flagged": 0,
+      "errors": []
+    },
+    "silence_test.wav": {
+      "evaluated_utterances": 0,
+      "correct": 0,
+      "accuracy": null,
+      "uncertain": 0,
+      "stranger_utterances": 0,
+      "stranger_wrongly_named": 0,
+      "skipped_boundary_utterances": 0,
+      "rows": [],
+      "duration_s": 4.0,
+      "wall_s": 0.03,
+      "realtime_factor": 0.01,
+      "stage_rtf": 0.005,
+      "peak_ram_mb": 487.5,
+      "speakers": [],
+      "n_utterances": 0,
+      "n_overlap_flagged": 0,
+      "errors": []
+    }
+  },
+  "totals": {
+    "evaluated_utterances": 46,
+    "correct": 37,
+    "accuracy": 0.8043478260869565,
+    "stranger_utterances": 8,
+    "stranger_wrongly_named": 4,
+    "mean_realtime_factor": 1.85,
+    "max_peak_ram_mb": 2595.6,
+    "model_load_s": {
+      "diarization": 17.7,
+      "embedding": 0.5,
+      "whisper": 1.9
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "face_identifier.schema.json",
+  "title": "face_identifier output",
+  "type": "object",
+  "required": ["faces"],
+  "properties": {
+    "source_id": {"type": "string"},
+    "faces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["person_id", "display_label", "status", "match_score", "snapshot", "captured_at"],
+        "properties": {
+          "person_id": {"type": ["string", "null"]},
+          "display_label": {"type": "string"},
+          "status": {"enum": ["identified", "uncertain", "unknown"]},
+          "match_score": {"type": "number", "minimum": 0, "maximum": 1},
+          "snapshot": {"type": "string"},
+          "captured_at": {"type": "string", "format": "date-time"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

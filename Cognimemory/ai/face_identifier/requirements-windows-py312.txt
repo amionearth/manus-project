@@ -1,0 +1,8 @@
+# Direct runtime dependencies; install on Python 3.12 x64 Windows.
+# Setup also installs the editable package and its pytest extra.
+numpy==1.26.4
+opencv-contrib-python==4.10.0.84
+Pillow==11.3.0
+PyYAML==6.0.4
+psutil==6.1.1
+pytest==8.4.2

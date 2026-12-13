@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "text_message.schema.json",
+  "title": "text_message",
+  "type": "object",
+  "required": ["source", "person_id", "text", "time"],
+  "properties": {
+    "source": {"enum": ["user", "family", "ai"]},
+    "person_id": {"type": ["string", "null"]},
+    "text": {"type": "string", "minLength": 1},
+    "time": {"type": "string", "format": "date-time"},
+    "source_id": {"type": "string"},
+    "display_label": {"type": "string"},
+    "path": {"type": "string"}
+  },
+  "additionalProperties": true
+}

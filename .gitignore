@@ -1,1 +1,103 @@
-Cognimemory.zip
+# ============================================================
+#  Cognimemory - project-wide .gitignore
+#  Rule of thumb: code and docs are committed, everything that
+#  is generated, downloaded, private or machine-specific is not.
+# ============================================================
+
+# ---------- user memories, media and logs (never commit) ----------
+Cognimemory/data/
+Cognimemory/logs/
+data/
+logs/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.log
+reports/
+admin_credentials.txt
+.env
+.env.*
+!.env.example
+
+# ---------- Python environments, caches and build output ----------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.spec
+
+# ---------- Node / Next.js ----------
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- local configuration and secrets ----------
+Cognimemory/config.yaml
+config.yaml
+ai/voice-system/config_local_test*.yaml
+ai/voice-system/voice_labeler.db
+ai/face_identifier/captures/
+ai/face_identifier/models/*.onnx
+*.pem
+*.key
+secrets.*
+HF_TOKEN*
+
+# ---------- downloaded AI models and other large binaries ----------
+models/*.onnx
+models/*.bin
+models/*.gguf
+models/*.pt
+models/*.pth
+models/*.safetensors
+ai/**/models/**/*.onnx
+ai/**/models/**/*.bin
+ai/**/models/**/*.pt
+ai/**/models/**/*.pth
+*.gguf
+*.onnx
+*.bin
+*.pt
+*.pth
+*.safetensors
+*.zip
+*.7z
+*.rar
+*.exe
+*.msi
+*.dll
+
+# ---------- old / archived material kept locally ----------
+Cognimemory/_archive/
+COMEM/
+phone-test-lab/
+*.old
+*.bak
+*~
+
+# ---------- editor, OS and tooling noise ----------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.manus/

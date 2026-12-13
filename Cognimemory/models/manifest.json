@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "description": "AI models Cognimemory expects. Local files live in the ai/ folder; language models are managed by Ollama.",
+  "required": [
+    {
+      "key": "llm",
+      "label": "Conversational language model",
+      "provider": "ollama",
+      "model": "lfm3-omni:latest",
+      "download": "ollama pull lfm3-omni",
+      "size_gb": 2.0,
+      "optional": false,
+      "used_by": "backend/comem/chat.py"
+    }
+  ],
+  "bundled": [
+    {
+      "key": "stt",
+      "label": "Speech to text (faster-whisper small)",
+      "provider": "local",
+      "path": "ai/voice-system",
+      "downloaded_on_first_use": true
+    },
+    {
+      "key": "diarization",
+      "label": "Speaker diarization (pyannote community-1)",
+      "provider": "huggingface",
+      "path": "ai/voice-system",
+      "needs_token": true
+    },
+    {
+      "key": "face",
+      "label": "Face detection and recognition (YuNet + SFace)",
+      "provider": "local",
+      "path": "ai/face_identifier/models"
+    },
+    {
+      "key": "memory",
+      "label": "Memory core (hybrid retrieval)",
+      "provider": "local",
+      "path": "ai/memory_core/memory_core"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Cognimemory",
+  "short_name": "Cognimemory",
+  "description": "A local-first memory companion for the person you care for.",
+  "start_url": "/overview",
+  "display": "standalone",
+  "background_color": "#F7F6F1",
+  "theme_color": "#176B67",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

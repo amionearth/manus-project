@@ -1,0 +1,135 @@
+{
+  "module_name": "voice_labeler",
+  "version": "0.1",
+  "version_source": "VERSION constant in voice_labeler/pipeline.py",
+  "purpose": "Offline speaker-labelled transcription for a dementia memory aid. Takes one audio file, returns a transcript with one speaker label per sentence, using CPU-only local models.",
+  "language": "Python 3.12",
+  "platform_tested": "Windows 11 build 10.0.26300, CPU only (torch.cuda.is_available() == false)",
+  "module_root": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\voice-system",
+  "package_dir": "voice_labeler/",
+  "standalone": true,
+  "neighbour_modules": "none directly; only through the transcript JSON / Python calls described below",
+
+  "entry_points": [
+    {
+      "kind": "python_api",
+      "name": "voice_labeler.pipeline.VoiceLabeler",
+      "constructor": "VoiceLabeler(config_path=None) -> loads config and all models once",
+      "methods": [
+        {"name": "enroll", "signature": "enroll(name: str, relation: str, audio_path: str | Path) -> dict", "purpose": "register one person from a clean 20-30 s clip; returns person record"},
+        {"name": "process_audio", "signature": "process_audio(audio_path: str | Path, captured_at: str | None = None, output_path=None, cancel_event: threading.Event | None = None) -> dict", "purpose": "diarize, transcribe, label and save the transcript"},
+        {"name": "rename_person", "signature": "rename_person(person_id: str, name: str, relation: str | None = None) -> dict", "purpose": "give a person (usually an unknown voice) a real name; labels are resolved at read time"},
+        {"name": "delete_person", "signature": "delete_person(person_id: str) -> dict", "purpose": "delete the person, voiceprints and enrolment sources"},
+        {"name": "list_people", "signature": "list_people() -> list[dict]", "purpose": "all people in the database"},
+        {"name": "calibrate", "signature": "calibrate() -> dict", "purpose": "report same-speaker and different-speaker cosine similarity ranges"}
+      ],
+      "attributes": ["last_json_path (path of the most recent saved transcript)"]
+    },
+    {
+      "kind": "cli",
+      "name": "python -m voice_labeler",
+    "subcommands": ["enroll", "process", "rename", "delete", "list-people", "calibrate", "render", "preload"],
+      "global_options": ["--config PATH", "--verbose"],
+      "notes": "process supports --background (detached process) and --out; exit code 130 when cancelled between stages"
+    }
+  ],
+
+  "inputs": [
+    {"name": "audio_path", "type": "file path", "formats": "anything libsndfile reads (wav/flac/ogg); otherwise ffmpeg on PATH; any rate, any channel count", "required": true},
+    {"name": "captured_at", "type": "string (ISO-8601) or null", "required": false, "notes": "stored verbatim, never parsed"},
+    {"name": "enrolment clip", "type": "file path", "required": "for enroll only", "notes": "clean 20-30 s of one speaker; at least 2 s of detected speech or ValueError"}
+  ],
+
+  "outputs": [
+    {"name": "transcript dict", "type": "dict", "fields": ["module", "version", "source{audio_path,captured_at,duration_s,sha256}", "speakers[]{speaker_key,person_id,name,relation,display_label,status,match_score,best_guess,total_speech_s}", "utterances[]{id,start,end,speaker_key,person_id,display_label,text,label_confidence,overlap}", "timings{vad_s,diarization_s,stt_s,matching_s,realtime_factor}", "errors[]"]},
+    {"name": "transcript file", "type": "JSON file", "path": "output_path, or transcripts/<stem>_<timestamp>.json next to storage.db_path when not given"},
+    {"name": "database", "type": "SQLite file", "path": "storage.db_path (default voice_labeler.db in the module folder)", "tables": ["people", "voiceprints", "enrollments", "meta"]},
+    {"name": "log", "type": "text file", "path": "logging.file (default voice_labeler.log)"}
+  ],
+
+  "ports": [],
+  "network_ports_note": "no network listener and no server of any kind; 'process --background' starts one detached process and exits",
+
+  "environment_variables": [
+    {"name": "HF_TOKEN", "required": "first run only", "secret": true, "purpose": "Hugging Face access token for the gated diarization model"},
+    {"name": "HUGGING_FACE_HUB_TOKEN", "required": false, "secret": true, "purpose": "accepted as an alternative name for HF_TOKEN"},
+    {"name": "HUGGINGFACE_TOKEN", "required": false, "secret": true, "purpose": "accepted as an alternative name for HF_TOKEN"},
+    {"name": "VOICE_LABELER_CONFIG", "required": false, "secret": false, "purpose": "default path of config.yaml when --config is not given"},
+    {"name": "RUN_SLOW", "required": false, "secret": false, "purpose": "tests only: set to 1 to enable the 5 slow integration tests"}
+  ],
+
+  "config_file": {
+    "path": "config.yaml",
+    "override_order": ["--config argument", "VOICE_LABELER_CONFIG", "config.yaml next to the package"],
+    "sections": ["audio", "vad", "diarization", "embedding", "stt", "matching", "utterances", "storage", "logging"],
+    "calibrated_thresholds": {"identified": 0.42, "uncertain": 0.30, "min_speech_s": 3.0, "unknown_reuse": 0.45}
+  },
+
+  "models": [
+    {"role": "diarization", "name": "pyannote/speaker-diarization-community-1", "used_via": "pyannote.audio 4.2.0", "size_on_disk_mb": 62.6, "license": "MIT", "gated": true, "revision_recorded": false, "download": "one-time, needs HF_TOKEN and the licence accepted on the model page"},
+    {"role": "speaker embedding", "name": "pyannote/wespeaker-voxceleb-resnet34-LM", "used_via": "pyannote.audio Inference(window='whole')", "embedding_dim": 256, "size_on_disk_mb": 50.8, "license": "CC-BY-4.0", "gated": false, "revision_recorded": false},
+    {"role": "speech to text", "name": "Systran/faster-whisper-small (CTranslate2 int8)", "used_via": "faster-whisper 1.2.1, model name configurable in stt.model", "size_on_disk_mb": 927.4, "license": "MIT", "gated": false, "revision_recorded": false},
+    {"role": "voice activity detection", "name": "silero VAD bundled with faster-whisper", "used_via": "faster_whisper.vad.get_speech_timestamps", "size_on_disk_mb": "included in faster-whisper", "license": "MIT", "gated": false},
+    {"role": "test material only (not a dependency)", "name": "hexgrad/Kokoro-82M", "used_via": "kokoro 0.9.4", "size_on_disk_mb": 627.1, "license": "Apache-2.0", "gated": false, "revision_recorded": false},
+    {"role": "fallback embedding model", "name": "pyannote/embedding", "used_via": "pyannote.audio", "size_on_disk_mb": "NOT RUN - fallback never triggered", "license": "MIT", "gated": true, "revision_recorded": false}
+  ],
+  "model_cache": "C:\\Users\\LENOVO\\.cache\\huggingface\\hub",
+  "model_versions_note": "hub revisions were not pinned or recorded; the sizes above were measured on disk on 2026-12-12",
+
+  "files_and_folders_created": [
+    "voice_labeler.db (default database, on first run)",
+    "voice_labeler.log (default log, on first run)",
+    "transcripts/ (only if transcripts_dir is configured)",
+    ".venv/ (created by scripts/setup_env.ps1)",
+    "tests/audio/, tests/audio/turns/, tests/audio_local/ (test material)",
+    "tests/outputs/, tests/outputs/eval/, tests/outputs/smoke/, tests/outputs_local/, tests/outputs_local/doc_demo/ (test output)",
+    "tests/eval.db, tests/eval.log, tests/eval_config.yaml (written by tests/run_eval.py)",
+    "scripts/download_report.json, scripts/download.log, scripts/setup.log"
+  ],
+  "external_files_not_created_by_module": [
+    "ffmpeg (must be on PATH for non-wav input)",
+    "Hugging Face model cache"
+  ],
+
+  "run_commands": [
+    "python -m voice_labeler list-people",
+    "python -m voice_labeler enroll --name ami --relation self --audio C:\\path\\enroll_ami.wav",
+    "python -m voice_labeler enroll --name nik --relation \"friend of ami\" --audio C:\\path\\enroll_nik.wav",
+    "python -m voice_labeler process C:\\path\\convo.wav --captured-at 2026-12-12T22:21:00 --out C:\\path\\convo.json",
+    "python -m voice_labeler process C:\\path\\convo.wav --background",
+    "python -m voice_labeler render C:\\path\\convo.json",
+    "python -m voice_labeler rename p_unknown_voice_1 --name sarah --relation \"daughter of ami\"",
+    "python -m voice_labeler delete p_unknown_voice_1 --yes",
+    "python -m voice_labeler calibrate",
+    "python -m voice_labeler render C:\\path\\convo.json"
+  ],
+
+  "test_commands": [
+    "python -m pytest tests/test_unit.py -q   (14 tests, about 1 s, no models)",
+    "python -m pytest tests/test_integration.py -q   (5 tests, needs RUN_SLOW=1, about 170 s)",
+    "python tests/run_eval.py   (ground-truth evaluation of tests/audio, writes tests/outputs/eval/report.json)",
+    "python tests/smoke_cli.py   (end-to-end CLI: rename, render, delete, background, cancel)"
+  ],
+
+  "measured_results_2026_12_12": {
+    "unit_plus_integration_tests": "19 passed in 171.20 s",
+    "ground_truth_eval_turns_test": "correct sentences as reported by run_eval.py; see MODULE_DOCS section 11.4",
+    "local_kokoro_e2e": "40.30 s, 8 turns, 3 voices; 12 of 14 sentences correct (85.7 %); ami 0.937 and nik 0.875 identified; the unenrolled stranger was merged into nik and 2 of its sentences were wrongly named nik",
+    "forced_three_speaker_run": "the stranger was still named nik at score 0.581",
+    "realtime_factor": "2.1-2.4 on CPU",
+    "peak_ram_mb": 2263
+  },
+
+  "known_issues": "13 issues (I-1 to I-13) listed in MODULE_DOCS section 15; none were fixed, as the task forbade code changes",
+
+  "documentation": {
+    "main": "MODULE_DOCS.md",
+    "full": "MODULE_DOCS_FULL.md",
+    "walkthroughs": "code_walkthrough/ (29 files)",
+    "evidence_report": "LOCAL_TTS_E2E_REPORT.md",
+    "readme": "README.md",
+    "source_files_documented": 29,
+    "non_blank_lines_documented": 2703,
+    "lines_including_blank": 3192
+  }
+}

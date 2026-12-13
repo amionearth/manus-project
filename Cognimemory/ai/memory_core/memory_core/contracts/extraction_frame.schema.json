@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "extraction_frame.schema.json",
+  "type": "object",
+  "required": ["summary", "people", "assertions", "keywords", "topic_paths", "state_changes", "commitments"],
+  "properties": {
+    "summary": {"type": "string"},
+    "people": {"type": "array", "items": {"type": "object", "required": ["mention", "status", "confidence"], "properties": {"mention": {"type": "string"}, "candidate_ids": {"type": "array", "items": {"type": "string"}}, "status": {"enum": ["identified", "uncertain", "unknown"]}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}}, "additionalProperties": false}},
+    "assertions": {"type": "array", "items": {"type": "object", "required": ["subject", "action", "object", "kind", "confidence"], "properties": {"subject": {"type": ["string", "null"]}, "action": {"type": "string"}, "object": {"type": ["string", "null"]}, "time": {"type": ["string", "null"]}, "kind": {"enum": ["observed", "said", "inferred"]}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}, "source_utterance_index": {"type": ["integer", "null"], "minimum": 0}}, "additionalProperties": false}},
+    "keywords": {"type": "array", "items": {"type": "object", "required": ["keyword", "role"], "properties": {"keyword": {"type": "string"}, "role": {"enum": ["person", "action", "object", "place"]}}, "additionalProperties": false}},
+    "topic_paths": {"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 2}},
+    "state_changes": {"type": "array", "items": {"type": "object", "required": ["entity", "attribute", "value", "valid_from", "kind"], "properties": {"entity": {"type": "string"}, "attribute": {"type": "string"}, "value": {"type": "string"}, "valid_from": {"type": "string"}, "valid_to": {"type": ["string", "null"]}, "kind": {"enum": ["observed", "said", "inferred"]}}, "additionalProperties": false}},
+    "commitments": {"type": "array", "items": {"type": "object", "required": ["text", "responsible", "due", "source_utterance_index"], "properties": {"text": {"type": "string"}, "responsible": {"type": ["string", "null"]}, "due": {"type": ["string", "null"]}, "source_utterance_index": {"type": ["integer", "null"], "minimum": 0}}, "additionalProperties": false}}
+  },
+  "additionalProperties": false
+}

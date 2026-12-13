@@ -1,0 +1,36 @@
+# --- user data and logs (never commit memories) ---
+data/
+logs/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+reports/
+*.log
+
+# --- environments and dependencies ---
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+frontend/.next/
+frontend/out/
+
+# --- local configuration and secrets ---
+.env
+config.yaml
+ai/voice-system/config_local_test*.yaml
+
+# --- model weights downloaded at runtime ---
+ai/voice-system/voice_labeler.db
+ai/face_identifier/captures/
+ai/face_identifier/models/*.onnx
+
+# --- old packaged builds, kept locally only ---
+_archive/
+*.exe
+*.spec

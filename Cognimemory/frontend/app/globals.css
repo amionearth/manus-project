@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #f7f6f1;
+  --ink: #1d3142;
+  --muted: #596875;
+  --teal: #176b67;
+  --teal-soft: #e8f3ef;
+  --line: #e2e2da;
+}
+
+html { color-scheme: light; }
+body {
+  @apply bg-paper text-ink antialiased;
+  font-family: "Segoe UI", "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+}
+h1 { @apply text-3xl font-semibold tracking-tight; }
+h2 { @apply text-xl font-semibold; }
+a { @apply text-teal; }
+
+.card { @apply rounded-2xl border border-line bg-white p-6 shadow-soft; }
+.btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 text-[17px] font-medium transition hover:bg-[#f1f1eb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:opacity-50; }
+.btn-primary { @apply border-transparent bg-teal text-white hover:bg-teal-hover; }
+.btn-big { @apply min-h-[64px] rounded-2xl px-7 text-xl; }
+.input { @apply min-h-[48px] w-full rounded-xl border border-line bg-white px-4 text-[17px] outline-none focus:border-teal focus:ring-2 focus:ring-teal/20; }
+.badge { @apply inline-flex items-center gap-1 rounded-full bg-teal-soft px-3 py-1 text-sm font-medium text-teal; }
+.muted { @apply text-[15px] text-muted; }
+.empty { @apply flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-white/60 p-10 text-center; }
+.nav-item { @apply flex min-h-[46px] items-center gap-3 rounded-xl px-4 text-[16px] text-[#eaf2ef] transition hover:bg-[#224240]; }
+.nav-item[data-active="true"] { @apply bg-teal font-semibold text-white; }
+.table { @apply w-full border-collapse text-left text-[15px]; }
+.table th { @apply border-b border-line bg-[#f2f2ec] px-4 py-3 font-semibold; }
+.table td { @apply border-b border-[#ededE6] px-4 py-3 align-top; }

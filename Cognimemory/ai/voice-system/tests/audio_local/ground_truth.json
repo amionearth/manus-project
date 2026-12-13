@@ -1,0 +1,63 @@
+{
+  "generated_by": "hexgrad/Kokoro-82M via kokoro 0.9.4, local CPU",
+  "gap_s": 0.6,
+  "duration_s": 40.3,
+  "turns": [
+    {
+      "turn": 0,
+      "speaker": "ami",
+      "start_s": 0.5,
+      "end_s": 5.12,
+      "text": "Good morning, Nik. I slept well last night and I feel ready for the day."
+    },
+    {
+      "turn": 1,
+      "speaker": "nik",
+      "start_s": 5.72,
+      "end_s": 11.65,
+      "text": "That is good to hear. Your daughter Mira is coming to visit on Sunday afternoon."
+    },
+    {
+      "turn": 2,
+      "speaker": "ami",
+      "start_s": 12.25,
+      "end_s": 16.75,
+      "text": "Sunday afternoon, with Mira. I should bake the apple cake she likes."
+    },
+    {
+      "turn": 3,
+      "speaker": "nik",
+      "start_s": 17.35,
+      "end_s": 22.05,
+      "text": "She would love that. Do you remember what time she usually arrives?"
+    },
+    {
+      "turn": 4,
+      "speaker": "ami",
+      "start_s": 22.65,
+      "end_s": 26.73,
+      "text": "Around two in the afternoon, after her church meeting, I think."
+    },
+    {
+      "turn": 5,
+      "speaker": "stranger",
+      "start_s": 27.33,
+      "end_s": 32.28,
+      "text": "Excuse me, I am looking for the community centre. Is it on this street?"
+    },
+    {
+      "turn": 6,
+      "speaker": "nik",
+      "start_s": 32.88,
+      "end_s": 36.38,
+      "text": "Yes, it is just past the bakery, on the left."
+    },
+    {
+      "turn": 7,
+      "speaker": "ami",
+      "start_s": 36.98,
+      "end_s": 39.7,
+      "text": "Thank you for asking. Have a good day."
+    }
+  ]
+}

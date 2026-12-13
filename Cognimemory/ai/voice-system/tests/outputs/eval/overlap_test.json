@@ -1,0 +1,198 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\voice-system\\tests\\audio\\overlap_test.wav",
+    "captured_at": null,
+    "duration_s": 22.76,
+    "sha256": "c36e3f4dc0247d7cc08240c32c3833822449b21da23c56ec5d1a4013bc469239"
+  },
+  "speakers": [
+    {
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "name": "ami",
+      "relation": "self",
+      "display_label": "ami",
+      "status": "identified",
+      "match_score": 0.6639,
+      "best_guess": null,
+      "total_speech_s": 11.239
+    },
+    {
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "name": "nik",
+      "relation": "friend of ami",
+      "display_label": "nik (friend of ami)",
+      "status": "identified",
+      "match_score": 0.604,
+      "best_guess": null,
+      "total_speech_s": 12.167
+    }
+  ],
+  "utterances": [
+    {
+      "id": 1,
+      "start": 0.62,
+      "end": 2.68,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Nick, is that you at the door?",
+      "label_confidence": 0.6639,
+      "overlap": false
+    },
+    {
+      "id": 2,
+      "start": 3.18,
+      "end": 4.82,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Excuse me, sorry to bother you.",
+      "label_confidence": 0.604,
+      "overlap": true
+    },
+    {
+      "id": 3,
+      "start": 5.32,
+      "end": 7.66,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "I brought the biscuit you like. I'm looking through number 14, but I think",
+      "label_confidence": 0.604,
+      "overlap": true
+    },
+    {
+      "id": 4,
+      "start": 7.66,
+      "end": 8.42,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "I took the wrong street. Oh, lovely.",
+      "label_confidence": 0.6639,
+      "overlap": true
+    },
+    {
+      "id": 5,
+      "start": 8.96,
+      "end": 9.64,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Come in. My",
+      "label_confidence": 0.6639,
+      "overlap": false
+    },
+    {
+      "id": 6,
+      "start": 9.64,
+      "end": 10.06,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "phone",
+      "label_confidence": 0.604,
+      "overlap": true
+    },
+    {
+      "id": 7,
+      "start": 10.06,
+      "end": 10.6,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "is dead, so I",
+      "label_confidence": 0.6639,
+      "overlap": true
+    },
+    {
+      "id": 8,
+      "start": 10.6,
+      "end": 11.28,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "can't check the map.",
+      "label_confidence": 0.604,
+      "overlap": false
+    },
+    {
+      "id": 9,
+      "start": 11.98,
+      "end": 13.0,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Did your son call",
+      "label_confidence": 0.604,
+      "overlap": true
+    },
+    {
+      "id": 10,
+      "start": 13.0,
+      "end": 13.42,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "on Sunday?",
+      "label_confidence": 0.6639,
+      "overlap": true
+    },
+    {
+      "id": 11,
+      "start": 14.46,
+      "end": 15.34,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "He did.",
+      "label_confidence": 0.6639,
+      "overlap": false
+    },
+    {
+      "id": 12,
+      "start": 15.9,
+      "end": 16.98,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "We talked about the garden.",
+      "label_confidence": 0.6639,
+      "overlap": false
+    },
+    {
+      "id": 13,
+      "start": 18.3,
+      "end": 18.74,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Good.",
+      "label_confidence": 0.604,
+      "overlap": false
+    },
+    {
+      "id": 14,
+      "start": 19.24,
+      "end": 21.32,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Now, where should I put these bags?",
+      "label_confidence": 0.604,
+      "overlap": false
+    }
+  ],
+  "timings": {
+    "vad_s": 0.052,
+    "diarization_s": 25.089,
+    "stt_s": 31.009,
+    "matching_s": 0.902,
+    "realtime_factor": 2.507
+  },
+  "errors": []
+}

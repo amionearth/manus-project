@@ -1,0 +1,138 @@
+{
+  "turns_test.wav": [
+    {
+      "start": 0.4,
+      "end": 3.24,
+      "speaker": "ami"
+    },
+    {
+      "start": 4.04,
+      "end": 6.56,
+      "speaker": "nik"
+    },
+    {
+      "start": 7.36,
+      "end": 10.96,
+      "speaker": "ami"
+    },
+    {
+      "start": 11.76,
+      "end": 13.96,
+      "speaker": "nik"
+    },
+    {
+      "start": 14.76,
+      "end": 17.44,
+      "speaker": "ami"
+    },
+    {
+      "start": 18.24,
+      "end": 21.96,
+      "speaker": "nik"
+    }
+  ],
+  "stranger_test.wav": [
+    {
+      "start": 0.4,
+      "end": 3.24,
+      "speaker": "ami"
+    },
+    {
+      "start": 4.04,
+      "end": 15.68,
+      "speaker": "stranger"
+    },
+    {
+      "start": 16.48,
+      "end": 19.0,
+      "speaker": "nik"
+    }
+  ],
+  "overlap_test.wav": [
+    {
+      "start": 0.4,
+      "end": 3.24,
+      "speaker": "ami"
+    },
+    {
+      "start": 4.04,
+      "end": 6.56,
+      "speaker": "nik"
+    },
+    {
+      "start": 7.36,
+      "end": 10.96,
+      "speaker": "ami"
+    },
+    {
+      "start": 11.76,
+      "end": 13.96,
+      "speaker": "nik"
+    },
+    {
+      "start": 14.76,
+      "end": 17.44,
+      "speaker": "ami"
+    },
+    {
+      "start": 18.24,
+      "end": 21.96,
+      "speaker": "nik"
+    },
+    {
+      "start": 3.0,
+      "end": 14.64,
+      "speaker": "stranger"
+    }
+  ],
+  "noisy_test.wav": [
+    {
+      "start": 0.4,
+      "end": 3.24,
+      "speaker": "ami"
+    },
+    {
+      "start": 4.04,
+      "end": 6.56,
+      "speaker": "nik"
+    },
+    {
+      "start": 7.36,
+      "end": 10.96,
+      "speaker": "ami"
+    },
+    {
+      "start": 11.76,
+      "end": 13.96,
+      "speaker": "nik"
+    },
+    {
+      "start": 14.76,
+      "end": 17.44,
+      "speaker": "ami"
+    },
+    {
+      "start": 18.24,
+      "end": 21.96,
+      "speaker": "nik"
+    }
+  ],
+  "short_test.wav": [
+    {
+      "start": 0.4,
+      "end": 1.68,
+      "speaker": "ami"
+    },
+    {
+      "start": 2.48,
+      "end": 3.88,
+      "speaker": "nik"
+    },
+    {
+      "start": 4.68,
+      "end": 5.96,
+      "speaker": "ami"
+    }
+  ],
+  "silence_test.wav": []
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "query_frame.schema.json",
+  "type": "object",
+  "required": ["intent", "people", "actions", "objects", "places", "time_text", "speaker_constraint", "ambiguities"],
+  "properties": {
+    "intent": {"enum": ["when", "what_was_said", "where", "who", "what_changed", "general"]},
+    "people": {"type": "array", "items": {"type": "string"}},
+    "actions": {"type": "array", "items": {"type": "string"}},
+    "objects": {"type": "array", "items": {"type": "string"}},
+    "places": {"type": "array", "items": {"type": "string"}},
+    "time_text": {"type": ["string", "null"]},
+    "speaker_constraint": {"type": ["string", "null"]},
+    "ambiguities": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

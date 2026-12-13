@@ -1,0 +1,198 @@
+{
+  "module": "voice_labeler",
+  "version": "0.1",
+  "source": {
+    "audio_path": "C:\\Users\\LENOVO\\Desktop\\project\\manus\\voice-system\\tests\\audio_local\\convo.wav",
+    "captured_at": "2026-12-12T22:21:00",
+    "duration_s": 40.3,
+    "sha256": "e94a529a1020aea73d15f2e3a9f6311574b8d4e4ec5d86b78b014b10a89d0b14"
+  },
+  "speakers": [
+    {
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "name": "ami",
+      "relation": "self",
+      "display_label": "ami",
+      "status": "identified",
+      "match_score": 0.9369,
+      "best_guess": null,
+      "total_speech_s": 12.774
+    },
+    {
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "name": "nik",
+      "relation": "friend of ami",
+      "display_label": "nik (friend of ami)",
+      "status": "identified",
+      "match_score": 0.8753,
+      "best_guess": null,
+      "total_speech_s": 14.563
+    }
+  ],
+  "utterances": [
+    {
+      "id": 1,
+      "start": 0.0,
+      "end": 1.46,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Good morning, Nick.",
+      "label_confidence": 0.9369,
+      "overlap": false
+    },
+    {
+      "id": 2,
+      "start": 1.98,
+      "end": 4.58,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "I slept well last night and I feel ready for the day.",
+      "label_confidence": 0.9369,
+      "overlap": false
+    },
+    {
+      "id": 3,
+      "start": 5.68,
+      "end": 7.04,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "That is good to hear.",
+      "label_confidence": 0.8753,
+      "overlap": false
+    },
+    {
+      "id": 4,
+      "start": 7.58,
+      "end": 10.82,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Your daughter, Myra, is coming to visit on Sunday afternoon.",
+      "label_confidence": 0.8753,
+      "overlap": false
+    },
+    {
+      "id": 5,
+      "start": 12.26,
+      "end": 14.06,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Sunday afternoon with Myra.",
+      "label_confidence": 0.9369,
+      "overlap": false
+    },
+    {
+      "id": 6,
+      "start": 14.46,
+      "end": 16.16,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "I should bake the apple cake she likes.",
+      "label_confidence": 0.9369,
+      "overlap": false
+    },
+    {
+      "id": 7,
+      "start": 17.38,
+      "end": 18.58,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "She would love that.",
+      "label_confidence": 0.8753,
+      "overlap": false
+    },
+    {
+      "id": 8,
+      "start": 19.06,
+      "end": 21.26,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Do you remember what time she usually arrives?",
+      "label_confidence": 0.8753,
+      "overlap": false
+    },
+    {
+      "id": 9,
+      "start": 22.72,
+      "end": 26.12,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Around two in the afternoon, after her church meeting, I think.",
+      "label_confidence": 0.9369,
+      "overlap": false
+    },
+    {
+      "id": 10,
+      "start": 27.3,
+      "end": 30.14,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Excuse me, I am looking for the community center.",
+      "label_confidence": 0.8753,
+      "overlap": false
+    },
+    {
+      "id": 11,
+      "start": 30.66,
+      "end": 31.6,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Is it on this street?",
+      "label_confidence": 0.8753,
+      "overlap": false
+    },
+    {
+      "id": 12,
+      "start": 33.04,
+      "end": 35.76,
+      "speaker_key": "SPEAKER_01",
+      "person_id": "p_nik",
+      "display_label": "nik (friend of ami)",
+      "text": "Yes, it is just past the bakery on the left.",
+      "label_confidence": 0.8753,
+      "overlap": false
+    },
+    {
+      "id": 13,
+      "start": 36.96,
+      "end": 38.06,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Thank you for asking.",
+      "label_confidence": 0.9369,
+      "overlap": false
+    },
+    {
+      "id": 14,
+      "start": 38.48,
+      "end": 39.16,
+      "speaker_key": "SPEAKER_00",
+      "person_id": "p_ami",
+      "display_label": "ami",
+      "text": "Have a good day.",
+      "label_confidence": 0.9369,
+      "overlap": false
+    }
+  ],
+  "timings": {
+    "vad_s": 0.412,
+    "diarization_s": 62.193,
+    "stt_s": 17.921,
+    "matching_s": 2.148,
+    "realtime_factor": 2.1
+  },
+  "errors": []
+}

@@ -1,0 +1,16 @@
+{
+  "source_id": "seed-02",
+  "audio_path": "seed://audio/02.wav",
+  "captured_at": "2026-10-15T10:00:00+00:00",
+  "utterances": [
+    {
+      "person_id": "nik",
+      "display_label": "Nik",
+      "text": "I washed Ami's car and added a pine freshener.",
+      "start": 0.0,
+      "end": 3.6,
+      "label_confidence": 0.99,
+      "status": "identified"
+    }
+  ]
+}
