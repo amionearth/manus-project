@@ -179,6 +179,8 @@ A phone lets the family add photos and voice notes without sitting at the comput
 5. On the phone you can now take a photo or record a voice note, add a short description and
    press **Send**. It appears in Cognimemory a few seconds later.
 
+Pairing is done by a family member or caregiver. If you are signed in as the patient, ask a family member to do it for you.
+
 If the phone cannot connect, check that both are on the same Wi-Fi and try a **New code**.
 
 ---
